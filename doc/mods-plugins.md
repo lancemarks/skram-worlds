@@ -788,6 +788,8 @@ When you enable an addon, Minepanel also updates:
 - `worlds/<level-name>/world_behavior_packs.json`
 - `worlds/<level-name>/world_resource_packs.json`
 
+Switching worlds in the **Worlds** tab does the same for the world you pick, before the server restarts. If the addons or their list cannot be read or applied, the world is not switched and your packs stay as they were. Deleting an addon takes it out of every world of the server; packs you added by hand stay.
+
 ```mermaid
 flowchart LR
     U["Upload or<br/>CurseForge"] --> S["addons/"]

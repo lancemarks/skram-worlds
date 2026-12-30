@@ -1,0 +1,385 @@
+/* The panel's palette: every color a theme sets. globals.css holds the shapes that use it. */
+
+/* Brand convergence with the docs site (doc/.vitepress/theme/style.css):
+   remap the emerald/gray scales used across feature files onto the docs'
+   acid-green palette so hardcoded utilities recolor without per-file edits. */
+@theme {
+  --color-emerald-300: #c4ff7a;
+  --color-emerald-400: #9dff3f;
+  --color-emerald-500: #7fd82f;
+  --color-emerald-600: #5da621;
+  --color-emerald-700: #3a5423;
+  --color-emerald-800: #24350f;
+  --color-emerald-900: #16200a;
+  --color-emerald-950: #0d1207;
+  --color-gray-100: #f5f8ee;
+  --color-gray-200: #eef3e4;
+  --color-gray-300: #cdd8bd;
+  --color-gray-400: #a9b699;
+  --color-gray-500: #768868;
+  --color-gray-600: #4d5f40;
+  --color-gray-700: #1c2716;
+  --color-gray-800: #101609;
+  --color-gray-900: #0d1207;
+  --color-gray-950: #0a0e08;
+
+  /* Semantic hues pulled onto the same green-black world: slightly lower
+     chroma than Tailwind's defaults so blue/red/amber/purple sit next to the
+     acid green instead of fighting it. `green` aliases the emerald scale so
+     the app has one green, not two. */
+  --color-green-300: #c4ff7a;
+  --color-green-400: #9dff3f;
+  --color-green-500: #7fd82f;
+  --color-green-600: #5da621;
+  --color-green-700: #3a5423;
+  --color-green-800: #24350f;
+  --color-green-900: #16200a;
+  --color-green-950: #0d1207;
+
+  --color-blue-200: oklch(0.89 0.05 262);
+  --color-blue-300: oklch(0.82 0.08 262);
+  --color-blue-400: oklch(0.74 0.12 262);
+  --color-blue-500: oklch(0.65 0.14 262);
+  --color-blue-600: oklch(0.55 0.14 262);
+  --color-blue-700: oklch(0.45 0.12 262);
+  --color-blue-800: oklch(0.34 0.08 262);
+  --color-blue-900: oklch(0.26 0.06 262);
+  --color-blue-950: oklch(0.2 0.04 262);
+
+  --color-cyan-200: oklch(0.92 0.06 215);
+  --color-cyan-300: oklch(0.86 0.1 215);
+  --color-cyan-400: oklch(0.8 0.12 215);
+  --color-cyan-500: oklch(0.71 0.12 215);
+  --color-cyan-600: oklch(0.6 0.11 215);
+  --color-cyan-700: oklch(0.48 0.09 215);
+  --color-cyan-800: oklch(0.36 0.07 215);
+  --color-cyan-900: oklch(0.27 0.05 215);
+  --color-cyan-950: oklch(0.2 0.035 215);
+
+  --color-amber-200: oklch(0.93 0.07 85);
+  --color-amber-300: oklch(0.88 0.12 85);
+  --color-amber-400: oklch(0.84 0.14 82);
+  --color-amber-500: oklch(0.76 0.14 78);
+  --color-amber-600: oklch(0.64 0.13 72);
+  --color-amber-700: oklch(0.51 0.11 68);
+  --color-amber-800: oklch(0.39 0.08 68);
+  --color-amber-900: oklch(0.29 0.06 70);
+  --color-amber-950: oklch(0.21 0.04 72);
+
+  --color-yellow-200: oklch(0.94 0.08 95);
+  --color-yellow-300: oklch(0.9 0.12 92);
+  --color-yellow-400: oklch(0.86 0.14 90);
+  --color-yellow-500: oklch(0.79 0.14 87);
+  --color-yellow-600: oklch(0.66 0.12 84);
+  --color-yellow-700: oklch(0.52 0.1 82);
+  --color-yellow-800: oklch(0.4 0.07 82);
+  --color-yellow-900: oklch(0.3 0.05 85);
+  --color-yellow-950: oklch(0.22 0.035 88);
+
+  --color-orange-300: oklch(0.84 0.1 55);
+  --color-orange-400: oklch(0.77 0.14 52);
+  --color-orange-500: oklch(0.7 0.16 48);
+  --color-orange-600: oklch(0.6 0.15 45);
+  --color-orange-700: oklch(0.49 0.12 42);
+  --color-orange-800: oklch(0.38 0.08 42);
+  --color-orange-900: oklch(0.28 0.06 42);
+  --color-orange-950: oklch(0.21 0.04 45);
+
+  --color-red-200: oklch(0.89 0.05 27);
+  --color-red-300: oklch(0.81 0.09 27);
+  --color-red-400: oklch(0.72 0.15 27);
+  --color-red-500: oklch(0.65 0.18 27);
+  --color-red-600: oklch(0.56 0.17 27);
+  --color-red-700: oklch(0.46 0.14 27);
+  --color-red-800: oklch(0.36 0.1 27);
+  --color-red-900: oklch(0.27 0.07 27);
+  --color-red-950: oklch(0.2 0.045 27);
+
+  --color-purple-200: oklch(0.89 0.05 300);
+  --color-purple-300: oklch(0.82 0.09 300);
+  --color-purple-400: oklch(0.74 0.13 300);
+  --color-purple-500: oklch(0.65 0.15 298);
+  --color-purple-600: oklch(0.55 0.15 296);
+  --color-purple-700: oklch(0.45 0.13 295);
+  --color-purple-800: oklch(0.35 0.09 295);
+  --color-purple-900: oklch(0.27 0.06 295);
+  --color-purple-950: oklch(0.2 0.04 295);
+
+  /* Stray hues fold into the tuned scales above. */
+  --color-sky-200: var(--color-cyan-200);
+  --color-sky-300: var(--color-cyan-300);
+  --color-sky-400: var(--color-cyan-400);
+  --color-sky-500: var(--color-cyan-500);
+  --color-sky-600: var(--color-cyan-600);
+  --color-sky-700: var(--color-cyan-700);
+  --color-sky-800: var(--color-cyan-800);
+  --color-sky-900: var(--color-cyan-900);
+  --color-sky-950: var(--color-cyan-950);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-300: var(--color-blue-300);
+  --color-indigo-400: var(--color-blue-400);
+  --color-indigo-500: var(--color-blue-500);
+  --color-indigo-600: var(--color-blue-600);
+  --color-indigo-700: var(--color-blue-700);
+  --color-indigo-800: var(--color-blue-800);
+  --color-indigo-900: var(--color-blue-900);
+  --color-indigo-950: var(--color-blue-950);
+  --color-violet-200: var(--color-purple-200);
+  --color-violet-300: var(--color-purple-300);
+  --color-violet-400: var(--color-purple-400);
+  --color-violet-500: var(--color-purple-500);
+  --color-violet-600: var(--color-purple-600);
+  --color-violet-700: var(--color-purple-700);
+  --color-violet-800: var(--color-purple-800);
+  --color-violet-900: var(--color-purple-900);
+  --color-violet-950: var(--color-purple-950);
+}
+
+:root {
+  /* Dark is the default: shadcn tokens point at the same green-black world,
+     so primitives that fall back to them (outline buttons, dialogs, secondary
+     badges, skeletons) match the panel. `.light` (below) overrides them. */
+  --radius: 0.625rem;
+  --background: #0a0e08;
+  --foreground: #eef3e4;
+  --card: #101609;
+  --card-foreground: #eef3e4;
+  --popover: #101609;
+  --popover-foreground: #eef3e4;
+  --primary: #2c3b22;
+  --primary-foreground: #f5f8ee;
+  --secondary: #1c2716;
+  --secondary-foreground: #eef3e4;
+  --muted: #1c2716;
+  --muted-foreground: #a9b699;
+  --accent: #24350f;
+  --accent-foreground: #f5f8ee;
+  --destructive: oklch(0.65 0.18 27);
+  --border: #1c2716;
+  --input: #1c2716;
+  --ring: #9dff3f;
+  --chart-1: #9dff3f;
+  --chart-2: #5fd7ff;
+  --chart-3: #ffd25f;
+  --chart-4: #ff6b5f;
+  --chart-5: #b388ff;
+  --sidebar: #101609;
+  --sidebar-foreground: #eef3e4;
+  --sidebar-primary: #9dff3f;
+  --sidebar-primary-foreground: #0a0e08;
+  --sidebar-accent: #24350f;
+  --sidebar-accent-foreground: #f5f8ee;
+  --sidebar-border: #1c2716;
+  --sidebar-ring: #9dff3f;
+}
+
+:root {
+  --mc-frame: #0a0e08;
+  --mc-stone: #101609;
+  --mc-stone-deep: #0d1207;
+  --mc-emerald: #9dff3f;
+  --mc-diamond: #5fd7ff;
+  --mc-gold: #ffd25f;
+  --mc-lapis: #5b8dff;
+  --mc-redstone: #ff6b5f;
+  --mc-amethyst: #b388ff;
+}
+
+/* Light theme (next-themes puts `.light` on <html>). Same trick as the dark
+   remap above: the gray scale flips (100-500 are text, 600-900 surfaces and
+   borders), the green and hue text steps (200-400) darken to read on paper,
+   and gray-950 stays dark for labels on the acid fill and terminal islands.
+   Fills (500-950) keep their dark-theme values so white-on-color buttons hold.
+   `:root.light` outranks the `:root` blocks above. */
+:root.light {
+  --background: #e2e8d7;
+  --foreground: #18210f;
+  --card: #f3f6ee;
+  --card-foreground: #18210f;
+  --popover: #f3f6ee;
+  --popover-foreground: #18210f;
+  --primary: #d3dbc6;
+  --primary-foreground: #10170a;
+  --secondary: #e6ebdd;
+  --secondary-foreground: #18210f;
+  --muted: #e6ebdd;
+  --muted-foreground: #4f5c44;
+  --accent: #dcebc9;
+  --accent-foreground: #10170a;
+  --border: #cfd8c2;
+  --input: #cfd8c2;
+  --ring: #2c640a;
+  --sidebar: #f3f6ee;
+  --sidebar-foreground: #18210f;
+  --sidebar-primary: #2c640a;
+  --sidebar-primary-foreground: #f3f6ee;
+  --sidebar-accent: #dcebc9;
+  --sidebar-accent-foreground: #10170a;
+  --sidebar-border: #cfd8c2;
+  --sidebar-ring: #2c640a;
+
+  --mc-frame: #56654a;
+  --mc-stone: #f3f6ee;
+  --mc-stone-deep: #e6ebdd;
+  --mc-emerald: #255707;
+  --mc-diamond: #0f7593;
+  --mc-gold: #8a6100;
+  --mc-lapis: #2f55c4;
+  --mc-redstone: #b8352a;
+  --mc-amethyst: #6d3fc0;
+
+  --color-gray-100: #10170a;
+  --color-gray-200: #18210f;
+  --color-gray-300: #2a3521;
+  --color-gray-400: #46523b;
+  --color-gray-500: #5b684f;
+  --color-gray-600: #8c977f;
+  --color-gray-700: #cfd8c2;
+  --color-gray-800: #e8ede0;
+  --color-gray-900: #f3f6ee;
+
+  --color-emerald-200: #214f06;
+  --color-emerald-300: #265a08;
+  --color-emerald-400: #2c640a;
+  --color-emerald-500: #4c9a17;
+  --color-green-200: #214f06;
+  --color-green-300: #265a08;
+  --color-green-400: #2c640a;
+  --color-green-500: #4c9a17;
+
+  --color-blue-200: oklch(0.36 0.11 262);
+  --color-blue-300: oklch(0.41 0.13 262);
+  --color-blue-400: oklch(0.46 0.15 262);
+  --color-cyan-200: oklch(0.38 0.08 215);
+  --color-cyan-300: oklch(0.44 0.09 215);
+  --color-cyan-400: oklch(0.5 0.1 215);
+  --color-amber-200: oklch(0.38 0.08 70);
+  --color-amber-300: oklch(0.43 0.09 72);
+  --color-amber-400: oklch(0.48 0.1 75);
+  --color-yellow-200: oklch(0.38 0.07 85);
+  --color-yellow-300: oklch(0.43 0.08 87);
+  --color-yellow-400: oklch(0.47 0.09 88);
+  --color-orange-300: oklch(0.47 0.12 45);
+  --color-orange-400: oklch(0.53 0.14 47);
+  --color-red-200: oklch(0.4 0.13 27);
+  --color-red-300: oklch(0.45 0.15 27);
+  --color-red-400: oklch(0.52 0.17 27);
+  --color-purple-200: oklch(0.38 0.13 298);
+  --color-purple-300: oklch(0.43 0.15 298);
+  --color-purple-400: oklch(0.5 0.16 298);
+  /* -100 steps and the stray families the panel uses for text */
+  --color-emerald-100: #1d4605;
+  --color-amber-100: oklch(0.36 0.07 70);
+  --color-yellow-100: oklch(0.36 0.07 85);
+  --color-blue-100: oklch(0.36 0.11 262);
+  --color-cyan-100: oklch(0.36 0.07 215);
+  --color-red-100: oklch(0.37 0.12 27);
+  --color-purple-100: oklch(0.36 0.12 298);
+  --color-rose-300: oklch(0.45 0.15 10);
+  --color-rose-400: oklch(0.5 0.17 10);
+  --color-rose-900: oklch(0.8 0.08 10);
+  --color-pink-400: oklch(0.5 0.17 350);
+  --color-slate-300: #2a3521;
+  /* 900/950 (and green 700/800) only ever appear as alpha tints (alert boxes,
+     badges): light tints here */
+  --color-emerald-700: #b5dc8a;
+  --color-emerald-800: #c4e3a0;
+  --color-emerald-900: #d0e9b2;
+  --color-emerald-950: #dcefc4;
+  --color-green-700: #b5dc8a;
+  --color-green-800: #c4e3a0;
+  --color-green-900: #d0e9b2;
+  --color-green-950: #dcefc4;
+  --color-blue-900: oklch(0.8 0.08 262);
+  --color-blue-950: oklch(0.85 0.06 262);
+  --color-cyan-900: oklch(0.8 0.08 215);
+  --color-cyan-950: oklch(0.85 0.06 215);
+  --color-amber-900: oklch(0.8 0.08 75);
+  --color-amber-950: oklch(0.85 0.06 75);
+  --color-yellow-900: oklch(0.8 0.08 88);
+  --color-yellow-950: oklch(0.85 0.06 88);
+  --color-orange-900: oklch(0.8 0.08 47);
+  --color-orange-950: oklch(0.85 0.06 47);
+  --color-red-900: oklch(0.8 0.08 27);
+  --color-red-950: oklch(0.85 0.06 27);
+  --color-purple-900: oklch(0.8 0.08 298);
+  --color-purple-950: oklch(0.85 0.06 298);
+}
+
+/* The acid fill stays acid in Light: the primary button (and a few status dots)
+   paint bg-emerald-400/300, which the remap above darkened for text. */
+.light .bg-emerald-400 {
+  background-color: #9dff3f;
+}
+.light .bg-emerald-300,
+.light .hover\:bg-emerald-300:hover {
+  background-color: #c4ff7a;
+}
+
+/* Islands that stay dark in Light (logs, console, code output): restore the
+   dark gray and green steps for everything inside. */
+.light .mp-dark {
+  --color-gray-100: #f5f8ee;
+  --color-gray-200: #eef3e4;
+  --color-gray-300: #cdd8bd;
+  --color-gray-400: #a9b699;
+  --color-gray-500: #768868;
+  --color-gray-600: #4d5f40;
+  --color-gray-700: #1c2716;
+  --color-gray-800: #101609;
+  --color-gray-900: #0d1207;
+  --color-emerald-200: oklch(0.905 0.093 164.15);
+  --color-emerald-300: #c4ff7a;
+  --color-emerald-400: #9dff3f;
+  --color-emerald-500: #7fd82f;
+  --mc-frame: #0a0e08;
+  --mc-stone: #101609;
+  --mc-stone-deep: #0d1207;
+  --mc-emerald: #9dff3f;
+  --color-green-300: #c4ff7a;
+  --color-green-400: #9dff3f;
+  --color-green-500: #7fd82f;
+  --color-blue-200: oklch(0.89 0.05 262);
+  --color-blue-300: oklch(0.82 0.08 262);
+  --color-blue-400: oklch(0.74 0.12 262);
+  --color-cyan-200: oklch(0.92 0.06 215);
+  --color-cyan-300: oklch(0.86 0.1 215);
+  --color-cyan-400: oklch(0.8 0.12 215);
+  --color-amber-200: oklch(0.93 0.07 85);
+  --color-amber-300: oklch(0.88 0.12 85);
+  --color-amber-400: oklch(0.84 0.14 82);
+  --color-yellow-200: oklch(0.94 0.08 95);
+  --color-yellow-300: oklch(0.9 0.12 92);
+  --color-yellow-400: oklch(0.86 0.14 90);
+  --color-orange-300: oklch(0.84 0.1 55);
+  --color-orange-400: oklch(0.77 0.14 52);
+  --color-red-200: oklch(0.89 0.05 27);
+  --color-red-300: oklch(0.81 0.09 27);
+  --color-red-400: oklch(0.72 0.15 27);
+  --color-purple-200: oklch(0.89 0.05 300);
+  --color-purple-300: oklch(0.82 0.09 300);
+  --color-purple-400: oklch(0.74 0.13 300);
+  --color-emerald-700: #3a5423;
+  --color-emerald-800: #24350f;
+  --color-emerald-900: #16200a;
+  --color-emerald-950: #0d1207;
+  --color-green-700: #3a5423;
+  --color-green-800: #24350f;
+  --color-green-900: #16200a;
+  --color-green-950: #0d1207;
+  --color-blue-900: oklch(0.26 0.06 262);
+  --color-blue-950: oklch(0.2 0.04 262);
+  --color-cyan-900: oklch(0.27 0.05 215);
+  --color-cyan-950: oklch(0.2 0.035 215);
+  --color-amber-900: oklch(0.29 0.06 70);
+  --color-amber-950: oklch(0.21 0.04 72);
+  --color-yellow-900: oklch(0.3 0.05 85);
+  --color-yellow-950: oklch(0.22 0.035 88);
+  --color-orange-900: oklch(0.28 0.06 42);
+  --color-orange-950: oklch(0.21 0.04 45);
+  --color-red-900: oklch(0.27 0.07 27);
+  --color-red-950: oklch(0.2 0.045 27);
+  --color-purple-900: oklch(0.27 0.06 295);
+  --color-purple-950: oklch(0.2 0.04 295);
+  color-scheme: dark;
+}

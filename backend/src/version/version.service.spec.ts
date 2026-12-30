@@ -48,6 +48,40 @@ describe('VersionService', () => {
     expect(info.changelog).toEqual([]);
   });
 
+  describe('a fork build', () => {
+    beforeEach(() => {
+      process.env.APP_VERSION = '1.14.10-fork.1';
+      service = new VersionService();
+    });
+
+    it('already includes the upstream release it is built from', async () => {
+      mockedGet.mockResolvedValue({ data: [release('1.14.10'), release('1.14.9')] });
+
+      const info = await service.getVersionInfo();
+
+      expect(info.current).toBe('1.14.10-fork.1');
+      expect(info.updateAvailable).toBe(false);
+      expect(info.changelog).toEqual([]);
+    });
+
+    it('still reports and lists the upstream releases after it', async () => {
+      mockedGet.mockResolvedValue({ data: [release('1.14.11'), release('1.14.10')] });
+
+      const info = await service.getVersionInfo();
+
+      expect(info.updateAvailable).toBe(true);
+      expect(info.changelog.map((entry) => entry.version)).toEqual(['1.14.11']);
+    });
+
+    it.each(['2.0.0-rc1', '2.0.0-rc.1', '2.0.0-beta.2'])('leaves the prerelease %s ranked below its release', async (version) => {
+      process.env.APP_VERSION = version;
+      service = new VersionService();
+      mockedGet.mockResolvedValue({ data: [release('2.0.0')] });
+
+      expect((await service.getVersionInfo()).updateAvailable).toBe(true);
+    });
+  });
+
   describe('changelog', () => {
     it('lists every release between the running version and the newest, newest first', async () => {
       mockedGet.mockResolvedValue({ data: [release('1.11.31'), release('2.0.0'), release('1.11.30'), release('1.11.29')] });

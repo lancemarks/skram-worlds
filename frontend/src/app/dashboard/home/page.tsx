@@ -10,7 +10,7 @@ import { useLanguage } from "@/lib/hooks/useLanguage";
 import { usePolling } from "@/lib/hooks/usePolling";
 import { ServerQuickView } from "@/components/dashboard/ServerQuickView";
 import { SystemAlerts } from "@/components/dashboard/SystemAlerts";
-import { getSessionUser } from "@/services/auth/auth.service";
+import { getSessionUser, type SessionUser } from "@/services/auth/auth.service";
 import { PageTitle } from "@/components/molecules/PageTitle";
 
 type ServerInfo = {
@@ -24,12 +24,12 @@ export default function HomePage() {
   // One runtime-stats poll feeds the counters, the alerts and the overview.
   const [resources, setResources] = useState<Record<string, ServerRuntimeStats> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [username, setUsername] = useState("");
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
 
   useEffect(() => {
     getSessionUser()
-      .then((user) => setUsername(user.username))
+      .then(setUser)
       .catch((error) => {
         console.error("Error loading session user:", error);
       });
@@ -120,10 +120,11 @@ export default function HomePage() {
       ]
     : [];
 
+  const isAdmin = user?.role === "ADMIN";
   const quickActions = [
-    { href: "/dashboard/servers", img: "/images/crafting-table.webp", icon: Plus, label: t("createServer"), btn: "mc-btn-emerald" },
+    ...(isAdmin || user?.access.permissions.accessAllServers ? [{ href: "/dashboard/servers", img: "/images/crafting-table.webp", icon: Plus, label: t("createServer"), btn: "mc-btn-emerald" }] : []),
     { href: "/dashboard/servers", img: "/images/command-block.webp", icon: Server, label: t("viewAllServers"), btn: "" },
-    { href: "/dashboard/files", img: "/images/chest.webp", icon: FolderOpen, label: t("files"), btn: "" },
+    ...(isAdmin || user?.access.permissions.viewGlobalFiles ? [{ href: "/dashboard/files", img: "/images/chest.webp", icon: FolderOpen, label: t("files"), btn: "" }] : []),
     { href: "/dashboard/settings", img: "/images/redstone.webp", icon: Settings, label: t("settings"), btn: "" },
   ];
 
@@ -137,7 +138,7 @@ export default function HomePage() {
             title={t("homeTitle")}
             description={
               <>
-                {t("welcomeBack")}, <span className="text-emerald-400 font-semibold">{username || t("admin")}</span>
+                {t("welcomeBack")}, <span className="text-emerald-400 font-semibold">{user?.username || t("admin")}</span>
               </>
             }
           />

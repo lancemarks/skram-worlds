@@ -74,15 +74,17 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  // Open to API tokens so a client holding only a token can tell who it is.
+  @SessionOnly(false)
   @Get('me')
   async getMe(@Req() req: any) {
-    return this.authService.getSessionUser(req.user.userId);
+    return this.authService.getSessionUser(req.user);
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('invitations')
   async listInvitations(@Req() req: any) {
-    const sessionUser = await this.authService.getSessionUser(req.user.userId);
+    const sessionUser = await this.authService.getSessionUser(req.user);
     if (!sessionUser.access.permissions.manageUsers) {
       throw new ForbiddenException('Forbidden');
     }
@@ -93,7 +95,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Post('invitations')
   async createInvitation(@Req() req: any, @Body() body: CreateUserInvitationDto) {
-    const sessionUser = await this.authService.getSessionUser(req.user.userId);
+    const sessionUser = await this.authService.getSessionUser(req.user);
     if (!sessionUser.access.permissions.manageUsers) {
       throw new ForbiddenException('Forbidden');
     }
@@ -104,7 +106,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('invitations/:id/link')
   async getInvitationLink(@Req() req: any, @Param('id') id: number) {
-    const sessionUser = await this.authService.getSessionUser(req.user.userId);
+    const sessionUser = await this.authService.getSessionUser(req.user);
     if (!sessionUser.access.permissions.manageUsers) {
       throw new ForbiddenException('Forbidden');
     }

@@ -72,7 +72,12 @@ pnpm --filter ./frontend lint
 
 Design system (Minecraft GUI, converged with the docs brand):
 
-- The app uses a pixel/inventory "Minecraft GUI" look defined in `src/app/globals.css`, sharing
+- This build's look is `src/app/skram-worlds.css`, loaded after `globals.css` and overriding it: three themes,
+  Overworld (`light`, the default, green accent), Nether (`nether`, orange) and The End (`end`, purple), each a palette
+  block in that file. Its comments are the rules. What follows describes upstream's skin underneath, which upstream's own
+  `dark`/`light` list shows without that import. New UI reads tokens and Tailwind scales, so both hold.
+- The app uses a pixel/inventory "Minecraft GUI" look defined in `src/app/globals.css`, its
+  palette in `src/app/theme.css`, sharing
   brand DNA with the docs site (`doc/.vitepress/theme/style.css`): acid green `#9dff3f` on
   near-black `#0a0e08`, hard offset shadows, and a blueprint-grid backdrop (`mp-blueprint`).
 - Fonts (loaded via `next/font/google` in `app/layout.tsx`): Archivo (variable) carries the
@@ -85,9 +90,9 @@ Design system (Minecraft GUI, converged with the docs brand):
   JetBrains Mono (`--font-mono`, tabular numerals) is for data, ports, paths and `mp-tag`.
   Do not reintroduce Mojang's proprietary Minecraft font, any pixel font, or Archivo Black
   on body-size text.
-- Color: acid green (`emerald-*`) is the only brand accent (primary actions, active state,
+- Color: the theme's brand accent, spelled `emerald-*` (acid green upstream), is the only one (primary actions, active state,
   running). Semantic hues (`blue`, `cyan`, `amber`, `yellow`, `orange`, `red`, `purple`, and
-  the `sky`/`indigo`/`violet` aliases) are retuned in `globals.css` `@theme` to sit on the
+  the `sky`/`indigo`/`violet` aliases) are retuned in `theme.css` `@theme` to sit on the
   green-black surfaces; `green` aliases `emerald`. Secondary actions use the neutral stone
   `mc-btn`, not extra colored fills. Save/confirm/search actions use the acid primary
   (`bg-emerald-400 text-gray-950`, also the `minepanel` Button variant); never white text on
@@ -102,12 +107,12 @@ Design system (Minecraft GUI, converged with the docs brand):
 - The base shadcn primitives are skinned to this look via helper classes so feature UI inherits it
   automatically: `Card` uses `mc-panel`; `Button` uses `mc-bevel` + `font-minecraft`; `Input` uses
   `mc-field`; `Badge` uses `mc-chip`; `Tabs` list/trigger are squared with emerald active state.
-  The shadcn theme tokens in `globals.css` `:root` are the dark default, so `outline`/`secondary`
+  The shadcn theme tokens in `theme.css` `:root` are the dark default, so `outline`/`secondary`
   buttons, dialogs and skeletons fall back to the stone palette; the Radix slider is skinned by
-  `data-slot` selectors in the same file.
+  `data-slot` selectors in `globals.css`.
   Prefer plain `Card`/`Button`/`Input`/`Badge`/`Tabs` and let the skin apply; only reach for the raw
   `mc-*` classes for bespoke layouts (dashboards, headers).
-- The Tailwind `emerald-*`/`gray-*` scales are remapped in `globals.css` `@theme` onto the docs'
+- The Tailwind `emerald-*`/`gray-*` scales are remapped in `theme.css` `@theme` onto the docs'
   acid/green-tinted palette; prefer those utilities (or `--mc-*` vars) over new raw hex values.
 - Item art in `public/images/` is normalized: 128x128, transparent, content fitted to a
   124px box and centered, so every sprite reads at the same optical size in a slot. New
@@ -116,8 +121,8 @@ Design system (Minecraft GUI, converged with the docs brand):
   The `pixelated` class now means smooth downscaling (sprites are always drawn smaller than
   128px, where nearest-neighbour drops pixel rows); do not set `image-rendering: pixelated`
   on GUI surfaces, since it is inherited by the sprites inside them.
-- Light theme: `next-themes` (`app/layout.tsx`, `attribute="class"`, default `dark`, stored in
-  `localStorage minepanel-theme`) puts `.light` on `<html>`. `globals.css` `:root.light` flips the
+- Light theme: `next-themes` (`app/layout.tsx`, `attribute="class"`, default from `branding.themes`: `light` here,
+  `dark` upstream; stored in `localStorage minepanel-theme`) puts the theme's class on `<html>`. `theme.css` `:root.light` flips the
   gray scale (100-500 are text, 600-900 surfaces and borders), darkens the green and hue text
   steps (100-400) and turns 900/950 (green 700-950) into light tints; fills (hue 500-800) and
   `gray-950` keep their dark values, so labels on the acid fill and white-on-red buttons hold.
@@ -126,7 +131,8 @@ Design system (Minecraft GUI, converged with the docs brand):
   `rgba()` text/background colors; `bg-black/NN` only for scrims; and wrap terminal-style
   output (logs, console, code) in `mp-dark`, which restores the dark scale inside it. A season's
   token recolor must be scoped `:root[data-season='…']:not(.light)` (art and eggs stay in Light).
-  Check both themes; `ThemeToggle.tsx` (header) and Preferences > Theme switch it.
+  Check all three themes; `ThemeToggle.tsx` (header), Preferences > Theme and the command palette switch it. All three
+  take the themes from `branding.themes` through `lib/themes.ts`; with more than two, the header shows `ThemeMenu.tsx`.
 - No perpetual decorative motion in operating screens or the login (no floating item rows,
   bobbing icons, glows or pulsing halos); motion is for state changes, and `animate-pulse` only
   marks something live or pending. `lib/providers/motion-provider.tsx` sets framer's
@@ -159,7 +165,10 @@ Server config tabs:
 - A config field gets exactly one control. Two controls for the same field silently
   disagree, so before adding one, grep for `updateConfig('<field>'`.
 - Bedrock has no tab of its own; its fields sit beside the Java equivalents, guarded by
-  `edition === 'BEDROCK'`.
+  `edition === 'BEDROCK'`. The Worlds tab swaps its whole content: `BedrockWorldsTab` (a world
+  list for a child on a tablet: large buttons, no settings) restarts a running server on
+  switching, after a confirmation. Its upload input has no `accept`, which would gray out
+  `.mcworld` on iPad.
 - Renaming or removing a tab value means adding an entry to `RENAMED_TABS` in
   `ServerConfigTabs.tsx`: the tab value is the URL hash and people bookmark it.
 - Adding any tab (config or not) means adding its value to `ALL_TAB_VALUES`. The side nav
@@ -175,8 +184,11 @@ Server config tabs:
   Backups switch and Compose snippets take `running` too: dropping a service from the compose
   file leaves its container behind, and `down --remove-orphans` is not an option because a
   server's Compose project is its folder name and can collide with `proxy`, `velocity` or the
-  panel's own project. `WorldsTab` selects with `restartIfRunning: false` for
-  the same reason: picking a world never restarts a live server.
+  panel's own project. The Java `WorldsTab` selects with `restartIfRunning:
+  false` for the same reason: picking a world there never restarts a live server. `BedrockWorldsTab`
+  does restart a running one, after a confirmation, so the picked world goes live at once.
+  Admin-only settings (server type, port, restart policy, auto-stop, backups) are disabled for
+  others with `useIsAdmin`.
 - Simple/Advanced mode is a filter over the same tabs, never a second tab tree.
   Mark a tab `advanced: true` in `tabsMeta` and give it a predicate in
   `src/lib/server-config/advanced-tabs.ts`. The predicate is not optional: simple
@@ -405,6 +417,8 @@ Tooling / build (Next.js 16):
     hand sway) and the poem without scrolling; only a browser without WebGL2 falls back to the
     poem, with a notice on enabling hardware acceleration.
 - `src/lib/store/servers-store.ts`
+- `src/lib/branding.ts` - name, logo, favicon, project links, star counter, release links and themes, with upstream's values as
+  defaults. A renamed build sets its own in `branding.overrides.ts` only; take these from `branding`, never hardcode them.
 - `src/lib/translations/index.ts` and language files (`en.ts`, `es.ts`, `nl.ts`, `de.ts`, `fr.ts`, `pl.ts`, `ru.ts`, `pt.ts`, `tr.ts`)
 - `eslint.config.mjs` - flat ESLint config (eslint-config-next 16).
 - `next.config.ts` - Turbopack config, standalone output, image/compiler options.

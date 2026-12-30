@@ -3,6 +3,7 @@
 import { FC, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowUpCircle, ExternalLink, GitPullRequest, Loader2, RefreshCcw, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { branding } from '@/lib/branding';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -136,6 +137,21 @@ export const VersionBadge: FC<VersionBadgeProps> = ({ isCollapsed }) => {
   // A local run has no version baked into the image, so there is nothing to show.
   if (!info?.current) return null;
 
+  const releaseUrl = branding.releaseUrl?.(info.current);
+  if (releaseUrl) {
+    return (
+      <a
+        href={releaseUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${branding.name} v${info.current}`}
+        className={cn('flex h-9 w-full items-center gap-2 text-gray-500 transition-colors hover:bg-gray-700/30 hover:text-gray-300', isCollapsed ? 'justify-center px-0' : 'px-3')}
+      >
+        <span className={cn('font-minecraft text-xs whitespace-nowrap', isCollapsed ? 'sr-only' : 'block')}>v{info.current}</span>
+      </a>
+    );
+  }
+
   const isUpdating = update !== null || isStarting;
   const canUpdate = info.updateAvailable && info.canSelfUpdate;
   // Steps rather than news: a compose file to edit, a variable to add. They are
@@ -149,7 +165,7 @@ export const VersionBadge: FC<VersionBadgeProps> = ({ isCollapsed }) => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        title={info.updateAvailable ? `${t('updateAvailable')}: v${info.latest}` : `Minepanel v${info.current}`}
+        title={info.updateAvailable ? `${t('updateAvailable')}: v${info.latest}` : `${branding.name} v${info.current}`}
         className={cn(
           'flex h-9 w-full items-center gap-2 transition-colors',
           isCollapsed ? 'justify-center px-0' : 'px-3',
@@ -166,7 +182,7 @@ export const VersionBadge: FC<VersionBadgeProps> = ({ isCollapsed }) => {
         <DialogContent className="max-h-[80vh] w-[min(96vw,52rem)] overflow-hidden border-2 border-gray-700 bg-gray-900 text-gray-200 sm:max-w-none">
           <DialogHeader>
             <DialogTitle className="font-minecraft text-emerald-400">
-              {info.updateAvailable ? `${t('updateAvailable')} · v${info.latest}` : `Minepanel v${info.current}`}
+              {info.updateAvailable ? `${t('updateAvailable')} · v${info.latest}` : `${branding.name} v${info.current}`}
             </DialogTitle>
             <DialogDescription className="text-gray-400">
               {info.updateAvailable ? t('changelogSince').replace('{version}', `v${info.current}`) : t('changelogUpToDate')}

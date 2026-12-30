@@ -228,4 +228,73 @@ describe('BedrockAddonsService', () => {
     const registry = await fs.readJson(path.join(serverDir, 'addons', 'registry.json'));
     expect(registry.addons).toEqual([]);
   });
+
+  const BP1 = '11111111-1111-4111-8111-111111111111';
+  const RP1 = '22222222-2222-4222-8222-222222222222';
+  const HAND = { pack_id: '33333333-3333-4333-8333-333333333333', version: [2, 0, 0], subpack: 'hd' };
+  const ref = (uuid: string) => ({ pack_id: uuid, version: [1, 0, 0] });
+  const packFile = (serverDir: string, world: string, kind: 'behavior' | 'resource') =>
+    path.join(serverDir, 'mc-data', 'worlds', world, `world_${kind}_packs.json`);
+
+  it('deleteAddon should take its entries out of every world and keep those added by hand', async () => {
+    const serverDir = await seedServer('bed', [{ id: 'a1', behaviorUuid: BP1, resourceUuid: RP1 }]);
+    for (const world of ['world', 'island']) {
+      await fs.outputJson(packFile(serverDir, world, 'behavior'), [ref(BP1), HAND]);
+      await fs.outputJson(packFile(serverDir, world, 'resource'), [ref(RP1)]);
+    }
+
+    await service.deleteAddon('bed', 'a1');
+
+    for (const world of ['world', 'island']) {
+      expect(await fs.readJson(packFile(serverDir, world, 'behavior'))).toEqual([HAND]);
+      expect(await fs.readJson(packFile(serverDir, world, 'resource'))).toEqual([]);
+    }
+  });
+
+  it('deleteAddon should keep the entries of a pack another add-on also has', async () => {
+    const serverDir = await seedServer('bed', [
+      { id: 'a1', enabled: false, behaviorUuid: BP1 },
+      { id: 'a2', behaviorUuid: BP1 },
+    ]);
+    await fs.outputJson(packFile(serverDir, 'island', 'behavior'), [ref(BP1)]);
+
+    await service.deleteAddon('bed', 'a1');
+
+    expect(await fs.readJson(packFile(serverDir, 'island', 'behavior'))).toEqual([ref(BP1)]);
+  });
+
+  it('deleteAddon should not write through links planted in a world, or rewrite a file it cannot read', async () => {
+    const serverDir = await seedServer('bed', [{ id: 'a1', behaviorUuid: BP1, resourceUuid: RP1 }]);
+    const outside = path.join(tempDir, 'outside');
+    await fs.outputJson(path.join(outside, 'world_behavior_packs.json'), [ref(BP1)]);
+    const worlds = path.join(serverDir, 'mc-data', 'worlds');
+    await fs.ensureDir(path.join(worlds, 'linked'));
+    await fs.symlink(path.join(outside, 'world_behavior_packs.json'), packFile(serverDir, 'linked', 'behavior'));
+    await fs.outputFile(packFile(serverDir, 'broken', 'behavior'), 'not json');
+    await fs.outputJson(packFile(serverDir, 'island', 'behavior'), [ref(BP1)]);
+
+    await service.deleteAddon('bed', 'a1');
+
+    expect(await fs.readJson(path.join(outside, 'world_behavior_packs.json'))).toEqual([ref(BP1)]);
+    expect(await fs.readFile(packFile(serverDir, 'broken', 'behavior'), 'utf8')).toBe('not json');
+    expect(await fs.readJson(packFile(serverDir, 'island', 'behavior'))).toEqual([]);
+  });
+
+  it('deleteAddon should not follow a planted worlds link', async () => {
+    const serverDir = await seedServer('bed', [{ id: 'a1', enabled: false, behaviorUuid: BP1 }]);
+    const outside = path.join(tempDir, 'outside');
+    await fs.outputJson(path.join(outside, 'w', 'world_behavior_packs.json'), [ref(BP1)]);
+    await fs.symlink(outside, path.join(serverDir, 'mc-data', 'worlds'));
+
+    await expect(service.deleteAddon('bed', 'a1')).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await fs.readJson(path.join(outside, 'w', 'world_behavior_packs.json'))).toEqual([ref(BP1)]);
+  });
+
+  it('listAddons should list nothing when the add-on list cannot be read', async () => {
+    await seedServer('bed', []);
+    await fs.writeFile(path.join(tempDir, 'bed', 'addons', 'registry.json'), '{"addons": [');
+
+    await expect(service.listAddons('bed')).resolves.toMatchObject({ addons: [] });
+  });
 });

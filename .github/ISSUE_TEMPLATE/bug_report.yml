@@ -6,7 +6,20 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug! Please fill out the form below.
+        Skram Worlds is a fork of Minepanel. If the bug also happens on stock Minepanel, report it
+        [to Minepanel](https://github.com/Ketbome/minepanel/issues) instead.
+        Report vulnerabilities [privately](https://github.com/lancemarks/skram-worlds/security/advisories/new).
+
+  - type: dropdown
+    id: stock
+    attributes:
+      label: Does it happen on stock Minepanel?
+      description: If it does, report it to Minepanel and not here.
+      options:
+        - No, only on Skram Worlds
+        - I have not tried stock Minepanel
+    validations:
+      required: true
 
   - type: textarea
     id: description
@@ -41,7 +54,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Paste relevant logs here (run `docker compose logs minepanel`)
+      description: Paste relevant logs here (run `docker compose -f docker-compose.development.yml logs`)
       render: shell
 
   - type: dropdown
@@ -59,9 +72,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Minepanel version
-      description: Check with `docker images ketbom/minepanel` or in the UI
-      placeholder: "v1.7.0"
+      label: Skram Worlds version
+      description: The release tag you built from
+      placeholder: "v1.14.10-skram.1"
     validations:
       required: true
 

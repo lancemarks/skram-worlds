@@ -63,7 +63,7 @@ export function ServerPageHeader({ serverId, serverName, serverStatus, serverPor
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <StatusSlot status={serverStatus} alt="" className="size-9" />
-        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-100 font-minecraft truncate">{serverId}</h1>
+        <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-100 font-minecraft truncate" title={serverId}>{serverName || serverId}</h1>
         <Badge variant="outline" className={`px-2.5 py-0.5 ${getStatusBadgeClass(serverStatus)}`}>
           {serverStatus === "starting" ? (
             <span className="flex items-center gap-1">
@@ -77,7 +77,6 @@ export function ServerPageHeader({ serverId, serverName, serverStatus, serverPor
             </span>
           )}
         </Badge>
-        {serverName && serverName !== serverId && <span className="text-sm text-gray-400 truncate min-w-0">{serverName}</span>}
 
         <div className="ml-auto flex flex-wrap gap-2">
           {isUp ? (

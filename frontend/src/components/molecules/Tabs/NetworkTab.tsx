@@ -16,6 +16,7 @@ import { AlertCircle, BookOpen, HelpCircle, Info, Network, Plus, Trash2 } from '
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import Image from 'next/image';
 import { useLanguage } from '@/lib/hooks/useLanguage';
+import { useIsAdmin } from '@/lib/hooks/useIsAdmin';
 import { getProxyStatus } from '@/services/network.service';
 import { LINK_CONNECTIVITY_SETTINGS } from '@/lib/providers/constants';
 import { isValidPortMapping } from '@/lib/server-config/port-mapping';
@@ -44,6 +45,7 @@ const normalizeExtraPort = (input: string) => {
 
 export const NetworkTab: FC<NetworkTabProps> = ({ config, updateConfig }) => {
   const { t } = useLanguage();
+  const isAdmin = useIsAdmin();
   const [proxyEnabled, setProxyEnabled] = useState(false);
   const [velocityEdge, setVelocityEdge] = useState(false);
   const [autoScaleAvailable, setAutoScaleAvailable] = useState(false);
@@ -136,7 +138,7 @@ export const NetworkTab: FC<NetworkTabProps> = ({ config, updateConfig }) => {
               value={serverUsesProxy ? defaultPort : config.port || defaultPort}
               onChange={(e) => updateConfig('port', String(e.target.value))}
               placeholder={defaultPort}
-              disabled={serverUsesProxy}
+              disabled={serverUsesProxy || !isAdmin}
               className={`bg-gray-800/70 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30 ${serverUsesProxy ? 'opacity-50 cursor-not-allowed' : ''}`}
             />
             <p className="text-xs text-gray-400">{t('serverPortDesc')}</p>

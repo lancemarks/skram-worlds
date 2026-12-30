@@ -99,8 +99,9 @@ export class AuthService {
     });
   }
 
-  async getSessionUser(userId: number) {
-    const user = await this.usersService.getRequiredUserById(userId);
+  // An API token gets its own narrowed identity, never the stored owner's.
+  async getSessionUser(requestUser: PayloadToken) {
+    const user = await this.usersService.getRequestUser(requestUser);
 
     return {
       userId: user.id,

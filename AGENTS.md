@@ -15,6 +15,7 @@ minepanel/
 |- backend/      NestJS API (read backend/AGENTS.md first)
 |- frontend/     Next.js app (read frontend/AGENTS.md first)
 |- doc/          VitePress documentation
+|- block-icons/  Our own CC0 line icons; `skram-worlds.css` carries copies of them
 |- servers/      Runtime server data (gitignored)
 |  |- servers.json      Derived index of all servers (cache, rebuildable)
 |  |- <id>/server.json  Source of truth for one server's config

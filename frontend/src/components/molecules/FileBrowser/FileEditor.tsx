@@ -168,7 +168,7 @@ export const FileEditor: FC<FileEditorProps> = ({ path, content, onSave, onClose
           theme={resolvedTheme === "light" ? "vs" : "vs-dark"}
           options={{
             minimap: { enabled: false },
-            fontSize: 14,
+            fontSize: Number(getComputedStyle(document.documentElement).getPropertyValue("--code-size")) || 14,
             fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
             lineNumbers: "on",
             wordWrap: "on",

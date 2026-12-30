@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { useCanChangeVersion } from '@/lib/hooks/useCanChangeVersion';
+import { useIsAdmin } from '@/lib/hooks/useIsAdmin';
 import { mcToast } from '@/lib/utils/minecraft-toast';
 import { getSuggestedJavaImage } from '@/lib/utils/java-image';
 import { ServerConfig } from '@/lib/types/types';
@@ -38,6 +39,7 @@ interface ModpackZipGuidanceProps {
 export const ModpackZipGuidance: FC<ModpackZipGuidanceProps> = ({ serverId, inspection, containerPath, config, updateConfig }) => {
   const { t } = useLanguage();
   const canChangeVersion = useCanChangeVersion();
+  const isAdmin = useIsAdmin();
   const [loader, setLoader] = useState<ModpackLoader>('NEOFORGE');
   const [version, setVersion] = useState('');
 
@@ -165,7 +167,7 @@ export const ModpackZipGuidance: FC<ModpackZipGuidanceProps> = ({ serverId, insp
             />
           </div>
 
-          <Button type="button" onClick={applyLoader} disabled={!version.trim()} className="h-9 font-minecraft text-xs">
+          <Button type="button" onClick={applyLoader} disabled={!version.trim() || !isAdmin} className="h-9 font-minecraft text-xs">
             <Wand2 className="mr-1 h-3.5 w-3.5" />
             {t('modpackGuidanceApply')}
           </Button>
@@ -199,7 +201,7 @@ export const ModpackZipGuidance: FC<ModpackZipGuidanceProps> = ({ serverId, insp
       <p className="text-[11px] leading-relaxed text-amber-100/80">
         {t('modpackWrongTypeDesc').replace('{type}', expectedType)}
       </p>
-      <Button type="button" onClick={applyExpectedType} className="h-9 font-minecraft text-xs">
+      <Button type="button" onClick={applyExpectedType} disabled={!isAdmin} className="h-9 font-minecraft text-xs">
         <Wand2 className="mr-1 h-3.5 w-3.5" />
         {t('modpackGuidanceSwitchTo').replace('{type}', expectedType)}
       </Button>

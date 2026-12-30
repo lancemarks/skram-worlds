@@ -59,7 +59,9 @@ API tokens and actor loading:
   since `@UseGuards(JwtAuthGuard)` instantiates it in modules without AuthModule). Read-only
   tokens get `403` on non-GET routes; `@SessionOnly()` routes reject tokens; `@TokenOnly()`
   routes (`/mcp`) reject cookies and JWTs. New routes that mint credentials or change accounts
-  must be `@SessionOnly()`.
+  must be `@SessionOnly()`. The one opening in `AuthController` is `GET /auth/me`
+  (`@SessionOnly(false)`): a token gets its own narrowed identity, read through
+  `getRequestUser`, so it never reports the owner's role or access.
 - `backend/src/mcp/`: every tool calls the REST API on `127.0.0.1:${PORT}${BASE_PATH}` with the
   caller's token, so authorization stays in the guard and controllers. `McpCatalogService`
   builds `list_endpoints` from Nest route metadata (skipping public, session-only, token-only,
@@ -85,6 +87,8 @@ Integration settings & secrets:
   `forwarding.secret` and each member's `paper-global.yml`. Since anyone operating a member
   can read it there, `velocityEnabled`/`velocityFallbackOrder` are in
   `ADMIN_ONLY_CONFIG_FIELDS` (`server-management.controller.ts`) and cloning drops them.
+- A Bedrock world import (`WORLD_UPLOAD_KIND`) needs server access only, including its chunk,
+  offset and abort calls on `/files`; every other upload session keeps the file permissions.
 
 Primary runtime relationship:
 
@@ -390,6 +394,12 @@ Files module behavior:
   `_root` exposes and hold other users' half-received files. `isAdminOnlyFile` treats them as
   admin-only next to `server.json`, so non-admins get neither a listing nor a read, links included.
   A new staging folder under `servers/` must be added to `STAGING_DIRS`.
+- Bedrock worlds (`server-management/bedrock-worlds.service.ts`): a world is a folder of
+  `mc-data/worlds` holding a `level.dat`, so that folder is live data. Never run the Java
+  `migrateLegacyWorldsIfNeeded` on Bedrock. Import unpacks into `servers/.world-imports`,
+  then renames into a name it claimed with `mkdir`; it never overwrites, never takes the
+  live name, and chowns to the server's uid/gid (restart does not fix ownership). Uploads
+  reuse the sessions with `kind: WORLD_UPLOAD_KIND`. One file may unpack to 64 MB at most.
 - Chunked uploads (`upload-sessions.service.ts`): creates are queued, capped per user
   (`MAX_SESSIONS_PER_USER`; a session idle for at least 15 minutes is replaced, and only when no
   chunk is in flight) and checked against the free space minus what

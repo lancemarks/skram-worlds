@@ -1,0 +1,1448 @@
+/* Skram Worlds' look, loaded after globals.css; without its import in layout.tsx the panel is upstream's again. */
+@reference "tailwindcss";
+
+/* 1. Palettes. To add a theme: refill every name, add its class to the selectors of 2, 3 and 4, list it in lib/branding.overrides.ts. */
+/* -ink: text; -fill: solid shapes; -tint: soft fields; -pop: a loud flat field; -mark: an icon told apart by color; go: running. */
+/* outline draws every block, shadow is what a block casts, line is only a hairline between rows. */
+/* Text on any field, tint or pop passes AA; marks, brand, red-fill and plum-fill have 3:1 on the side and on paper. */
+/* A dark theme also names pop-ink, for what stands on its loud pops; without it a pop carries the theme's own inks, and marks need 3:1 there too. */
+/* data-palette puts one theme's colors on a swatch while another theme is on. */
+
+/* Overworld */
+:root.light,
+[data-palette='light'] {
+  color-scheme: light;
+  --sw-ground: #dcebf4;
+  --sw-side: #eee3cb;
+  --sw-paper: #fffdf8;
+  --sw-field: #f5eedd;
+  --sw-row: #fbf6ea;
+  --sw-line: #d9ccaf;
+  --sw-line-strong: #b9a67d;
+  --sw-outline: #1f1710;
+  --sw-shadow: #1f1710;
+  --sw-ink: #1f1710;
+  --sw-ink-soft: #4d3f32;
+  --sw-ink-mute: #655542;
+
+  --sw-brand: #3d7d26;
+  --sw-brand-hover: #346d1f;
+  --sw-brand-edge: #28561a;
+  --sw-brand-ink: #2c6418;
+  --sw-brand-tint: #dcedc9;
+  --sw-brand-pop: #bfe877;
+  --sw-on-fill: #ffffff;
+  --sw-go-ink: #2c6418;
+  --sw-go-pop: #bfe877;
+
+  --sw-sky-ink: #1c5c81;
+  --sw-sky-fill: #3f92c1;
+  --sw-sky-mark: #2b7dad;
+  --sw-sky-tint: #d5e9f5;
+  --sw-sky-pop: #8ed0f0;
+  --sw-gold-ink: #775000;
+  --sw-gold-fill: #dc9d2f;
+  --sw-gold-mark: #a16a00;
+  --sw-gold-tint: #f9e9c6;
+  --sw-gold-pop: #ffd257;
+  --sw-clay-ink: #8c3f10;
+  --sw-clay-fill: #cf6b2c;
+  --sw-clay-mark: #bd5a1d;
+  --sw-clay-tint: #f8e0cd;
+  --sw-red-ink: #9c2c20;
+  --sw-red-fill: #b53a2b;
+  --sw-red-edge: #83271c;
+  --sw-red-tint: #f8dfd9;
+  --sw-red-pop: #ffa99b;
+  --sw-plum-ink: #653c99;
+  --sw-plum-fill: #8259ba;
+  --sw-plum-tint: #ebe1f6;
+
+  /* Terminals (logs, console, code) stay dark. */
+  --sw-code: #fffdf8;
+  --sw-term: #2a2219;
+  --sw-term-deep: #211a13;
+  --sw-term-line: #4a3d2e;
+  --sw-term-ink: #f3eadb;
+  --sw-term-soft: #cdbfa8;
+  --sw-term-green: #a8d77f;
+}
+
+:root.nether,
+[data-palette='nether'] {
+  color-scheme: dark;
+  --sw-ground: #3a1518;
+  --sw-side: #1f1a1c;
+  --sw-paper: #2b2426;
+  --sw-field: #3a3032;
+  --sw-row: #332a2c;
+  --sw-line: #4d3f41;
+  --sw-line-strong: #7d686a;
+  --sw-outline: #e8c8ae;
+  --sw-shadow: #a82a20;
+  --sw-ink: #fdf0e6;
+  --sw-ink-soft: #e2cdc0;
+  --sw-ink-mute: #c4aca0;
+
+  --sw-brand: #ff8b3d;
+  --sw-brand-hover: #ffa461;
+  --sw-brand-edge: #b8501c;
+  --sw-brand-ink: #ffa566;
+  --sw-brand-tint: #4f2a15;
+  --sw-brand-pop: #ff9a4d;
+  --sw-on-fill: #1c0f0c;
+  --sw-pop-ink: #1c0f0c;
+  --sw-go-ink: #6fe0c3;
+  --sw-go-pop: #5fd6b8;
+
+  --sw-sky-ink: #8fd3e8;
+  --sw-sky-fill: #5bb8d6;
+  --sw-sky-mark: #6cc3dd;
+  --sw-sky-tint: #1f3a44;
+  --sw-sky-pop: #8adcf0;
+  --sw-gold-ink: #ffcf66;
+  --sw-gold-fill: #f2b53a;
+  --sw-gold-mark: #f5bd45;
+  --sw-gold-tint: #48360f;
+  --sw-gold-pop: #ffd257;
+  --sw-clay-ink: #f2b08c;
+  --sw-clay-fill: #d98457;
+  --sw-clay-mark: #dd9269;
+  --sw-clay-tint: #47281a;
+  --sw-red-ink: #ff9c90;
+  --sw-red-fill: #f2685a;
+  --sw-red-edge: #b33a2e;
+  --sw-red-tint: #551d1c;
+  --sw-red-pop: #ff8f80;
+  --sw-plum-ink: #d3b4f5;
+  --sw-plum-fill: #b18be0;
+  --sw-plum-tint: #3a2a4f;
+
+  --sw-code: #171213;
+  --sw-term: #1f1819;
+  --sw-term-deep: #171213;
+  --sw-term-line: #4d3f41;
+  --sw-term-ink: #f7e9de;
+  --sw-term-soft: #cdb8ab;
+  --sw-term-green: #8fdcc0;
+}
+
+:root.end,
+[data-palette='end'] {
+  color-scheme: dark;
+  --sw-ground: #0d0a14;
+  --sw-side: #251a3d;
+  --sw-paper: #1a1526;
+  --sw-field: #282039;
+  --sw-row: #211a30;
+  --sw-line: #3b3152;
+  --sw-line-strong: #75689a;
+  --sw-outline: #e3e0a6;
+  --sw-shadow: #7b4fc4;
+  --sw-ink: #f8f5e0;
+  --sw-ink-soft: #d8d2c4;
+  --sw-ink-mute: #b0a8c0;
+
+  --sw-brand: #c79bff;
+  --sw-brand-hover: #d9baff;
+  --sw-brand-edge: #7f52c4;
+  --sw-brand-ink: #cfa9ff;
+  --sw-brand-tint: #38265a;
+  --sw-brand-pop: #c9a2ff;
+  --sw-on-fill: #150d22;
+  --sw-pop-ink: #150d22;
+  --sw-go-ink: #93e6b8;
+  --sw-go-pop: #8fe3b4;
+
+  --sw-sky-ink: #9ccbff;
+  --sw-sky-fill: #6fa8ec;
+  --sw-sky-mark: #7cb4f2;
+  --sw-sky-tint: #1e3050;
+  --sw-sky-pop: #9fd0ff;
+  --sw-gold-ink: #ebe48e;
+  --sw-gold-fill: #dcd274;
+  --sw-gold-mark: #e3da80;
+  --sw-gold-tint: #3d3a1c;
+  --sw-gold-pop: #f0ea9a;
+  --sw-clay-ink: #f0b6a0;
+  --sw-clay-fill: #d98c74;
+  --sw-clay-mark: #e39a82;
+  --sw-clay-tint: #42281f;
+  --sw-red-ink: #ff9ea8;
+  --sw-red-fill: #f2707f;
+  --sw-red-edge: #b03c4c;
+  --sw-red-tint: #4f1d2c;
+  --sw-red-pop: #ff98a5;
+  --sw-plum-ink: #eaa9ee;
+  --sw-plum-fill: #d27bd8;
+  --sw-plum-tint: #45214a;
+
+  --sw-code: #0f0b18;
+  --sw-term: #151020;
+  --sw-term-deep: #0f0b18;
+  --sw-term-line: #3b3152;
+  --sw-term-ink: #f3efdc;
+  --sw-term-soft: #c3bbcc;
+  --sw-term-green: #a5e3bd;
+}
+
+@utility sw-pop {
+  --on-pop: var(--sw-pop-ink);
+  --color-gray-100: var(--sw-pop-ink, var(--sw-ink));
+  --color-gray-200: var(--sw-pop-ink, var(--sw-ink));
+  --color-gray-300: var(--sw-pop-ink, var(--sw-ink-soft));
+  --color-gray-400: var(--sw-pop-ink, var(--sw-ink-soft));
+  --color-gray-500: var(--sw-pop-ink, var(--sw-ink-mute));
+  --color-emerald-200: var(--sw-pop-ink, var(--sw-brand-ink));
+  --color-emerald-300: var(--sw-pop-ink, var(--sw-brand-ink));
+  --color-emerald-400: var(--sw-pop-ink, var(--sw-brand-ink));
+  --color-green-400: var(--sw-pop-ink, var(--sw-brand-ink));
+  --mc-emerald: var(--sw-pop-ink, var(--sw-brand-ink));
+  --color-blue-400: var(--sw-pop-ink, var(--sw-sky-ink));
+  --color-amber-300: var(--sw-pop-ink, var(--sw-gold-ink));
+  --color-amber-400: var(--sw-pop-ink, var(--sw-gold-ink));
+  --color-orange-400: var(--sw-pop-ink, var(--sw-clay-ink));
+  --color-red-200: var(--sw-pop-ink, var(--sw-red-ink));
+  --color-red-300: var(--sw-pop-ink, var(--sw-red-ink));
+  --color-red-400: var(--sw-pop-ink, var(--sw-red-ink));
+  color: var(--sw-pop-ink, var(--sw-ink));
+}
+
+/* #season matches nothing: it ranks the wiring above a season's recoloring, so Nether and The End keep their colors. */
+:root:is(.light, .nether, .end, #season) {
+  /* 2. Wiring: upstream's variables and the Tailwind scales its files use. */
+  --radius: 6px;
+
+  /* Type and its icons, two steps up from upstream, nothing under 16px; the boxes that hold one line grow with it (Sizes, in 3). */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 1.125rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.25rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.875rem;
+  --text-4xl--line-height: 1.15;
+  --code-size: 16;
+  --background: var(--sw-ground);
+  --foreground: var(--sw-ink);
+  --card: var(--sw-paper);
+  --card-foreground: var(--sw-ink);
+  --popover: var(--sw-paper);
+  --popover-foreground: var(--sw-ink);
+  --primary: var(--sw-field);
+  --primary-foreground: var(--sw-ink);
+  --secondary: var(--sw-field);
+  --secondary-foreground: var(--sw-ink);
+  --muted: var(--sw-field);
+  --muted-foreground: var(--sw-ink-mute);
+  --accent: var(--sw-brand-tint);
+  --accent-foreground: var(--sw-ink);
+  --destructive: var(--sw-red-fill);
+  --border: var(--sw-line);
+  --input: var(--sw-line);
+  --ring: var(--sw-sky-fill);
+
+  --mc-frame: var(--sw-outline);
+  --mc-stone: var(--sw-paper);
+  --mc-stone-deep: var(--sw-field);
+  --mc-emerald: var(--sw-brand-ink);
+  --mc-diamond: var(--sw-sky-fill);
+  --mc-gold: var(--sw-gold-ink);
+  --mc-lapis: var(--sw-sky-ink);
+  --mc-redstone: var(--sw-red-ink);
+  --mc-amethyst: var(--sw-plum-ink);
+
+  --color-gray-100: var(--sw-ink);
+  --color-gray-200: var(--sw-ink);
+  --color-gray-300: var(--sw-ink-soft);
+  --color-gray-400: var(--sw-ink-soft);
+  --color-gray-500: var(--sw-ink-mute);
+  --color-gray-600: var(--sw-line-strong);
+  --color-gray-700: var(--sw-line);
+  --color-gray-800: var(--sw-field);
+  --color-gray-900: var(--sw-paper);
+
+  --color-emerald-100: var(--sw-brand-ink);
+  --color-emerald-200: var(--sw-brand-ink);
+  --color-emerald-300: var(--sw-brand-ink);
+  --color-emerald-400: var(--sw-brand-ink);
+  --color-emerald-500: var(--sw-brand);
+  --color-emerald-600: var(--sw-brand);
+  --color-emerald-700: var(--sw-brand-tint);
+  --color-emerald-800: var(--sw-brand-tint);
+  --color-emerald-900: var(--sw-brand-tint);
+  --color-emerald-950: var(--sw-brand-tint);
+  --color-green-200: var(--sw-brand-ink);
+  --color-green-300: var(--sw-brand-ink);
+  --color-green-400: var(--sw-brand-ink);
+  --color-green-500: var(--sw-brand);
+  --color-green-600: var(--sw-brand);
+  --color-green-700: var(--sw-brand-tint);
+  --color-green-800: var(--sw-brand-tint);
+  --color-green-900: var(--sw-brand-tint);
+  --color-green-950: var(--sw-brand-tint);
+
+  --color-blue-100: var(--sw-sky-ink);
+  --color-blue-200: var(--sw-sky-ink);
+  --color-blue-300: var(--sw-sky-ink);
+  --color-blue-400: var(--sw-sky-ink);
+  --color-blue-500: var(--sw-sky-fill);
+  --color-blue-900: var(--sw-sky-tint);
+  --color-blue-950: var(--sw-sky-tint);
+  --color-cyan-100: var(--sw-sky-ink);
+  --color-cyan-200: var(--sw-sky-ink);
+  --color-cyan-300: var(--sw-sky-ink);
+  --color-cyan-400: var(--sw-sky-ink);
+  --color-cyan-500: var(--sw-sky-fill);
+  --color-cyan-900: var(--sw-sky-tint);
+  --color-cyan-950: var(--sw-sky-tint);
+
+  --color-amber-100: var(--sw-gold-ink);
+  --color-amber-200: var(--sw-gold-ink);
+  --color-amber-300: var(--sw-gold-ink);
+  --color-amber-400: var(--sw-gold-ink);
+  --color-amber-500: var(--sw-gold-fill);
+  --color-amber-900: var(--sw-gold-tint);
+  --color-amber-950: var(--sw-gold-tint);
+  --color-yellow-100: var(--sw-gold-ink);
+  --color-yellow-200: var(--sw-gold-ink);
+  --color-yellow-300: var(--sw-gold-ink);
+  --color-yellow-400: var(--sw-gold-ink);
+  --color-yellow-500: var(--sw-gold-fill);
+  --color-yellow-900: var(--sw-gold-tint);
+  --color-yellow-950: var(--sw-gold-tint);
+  --color-orange-300: var(--sw-clay-ink);
+  --color-orange-400: var(--sw-clay-ink);
+  --color-orange-500: var(--sw-clay-fill);
+  --color-orange-900: var(--sw-clay-tint);
+  --color-orange-950: var(--sw-clay-tint);
+
+  --color-red-100: var(--sw-red-ink);
+  --color-red-200: var(--sw-red-ink);
+  --color-red-300: var(--sw-red-ink);
+  --color-red-400: var(--sw-red-ink);
+  --color-red-500: var(--sw-red-fill);
+  --color-red-600: var(--sw-red-fill);
+  --color-red-700: var(--sw-red-edge);
+  --color-red-900: var(--sw-red-tint);
+  --color-red-950: var(--sw-red-tint);
+
+  --color-purple-100: var(--sw-plum-ink);
+  --color-purple-200: var(--sw-plum-ink);
+  --color-purple-300: var(--sw-plum-ink);
+  --color-purple-400: var(--sw-plum-ink);
+  --color-purple-500: var(--sw-plum-fill);
+  --color-purple-900: var(--sw-plum-tint);
+  --color-purple-950: var(--sw-plum-tint);
+
+}
+
+/* A season also paints the ground and the panels' shadow, by class. */
+:root:is(.nether, .end, #season)[data-season] {
+  .mp-blueprint {
+    background: var(--sw-ground);
+  }
+  .mc-panel {
+    box-shadow: var(--sw-cast) var(--sw-cast) 0 var(--sw-shadow);
+  }
+  .mc-panel .mc-panel {
+    box-shadow: none;
+  }
+}
+
+:root:is(.light, .nether, .end) {
+  /* 3. Skin. A block has an outline and a hard shadow, a row inside it the outline only; nothing blurs or moves by itself. */
+  --sw-cast: 4px;
+  --sw-cast-small: 2px;
+  --sw-block: 2px solid var(--sw-outline);
+
+  [class*='shadow-['],
+  .shadow-xs,
+  .shadow-sm,
+  .shadow-md,
+  .shadow-lg {
+    box-shadow: none;
+  }
+  .backdrop-blur-md {
+    backdrop-filter: none;
+  }
+  .mp-blueprint {
+    background: var(--sw-ground);
+  }
+  /* On a phone a card's heading does not outgrow the page's. */
+  @media (max-width: 639px) {
+    --text-xl: 1.4375rem;
+
+    [data-slot='card-header'] > .flex:has(> .mc-bevel),
+    [role='dialog'] .flex:has(> .mc-bevel),
+    [data-slot='card-content'].flex.justify-between,
+    [data-slot='card-content'].flex.justify-between > .gap-4,
+    [role='tabpanel'] .flex:has(> .relative > .mc-field) {
+      flex-wrap: wrap;
+    }
+    [role='tabpanel'] .flex > .relative:has(> .mc-field) {
+      min-width: 11rem;
+    }
+    [role='dialog'] .grid-cols-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+  /* Upstream's status dots pulse for as long as the page is open. */
+  .rounded-full.animate-pulse:not(.w-1\/3) {
+    animation: none;
+  }
+  .rounded-full:is(.bg-emerald-300, .bg-emerald-400, .bg-green-500),
+  .w-1\.5.shrink-0[class*='bg-emerald-'] {
+    background: var(--on-pop, var(--sw-go-ink));
+  }
+
+  /* Type: Archivo everywhere, in natural case. Terminals and code keep their monospace. */
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  /* Sizes upstream writes as numbers. */
+  :is([class*='text-[10px]'], [class*='text-[11px]'], .mc-tooltip) {
+    font-size: var(--text-xs);
+  }
+  [class*='text-[13px]'] {
+    font-size: var(--text-sm);
+  }
+  svg.lucide {
+    &:is(.h-3, .size-3) {
+      height: 16px;
+      width: 16px;
+    }
+    &:is(.h-3\.5, .size-3\.5) {
+      height: 18px;
+      width: 18px;
+    }
+    &:is(.h-4, .size-4, [width='16']),
+    &:is(.mc-bevel > *):not([class*='h-'], [class*='size-']) {
+      height: 21px;
+      width: 21px;
+    }
+    &:is(.h-5, .size-5, .h-\[18px\], [width='18']) {
+      height: 23px;
+      width: 23px;
+    }
+  }
+  img[src*='images'][width='16'] {
+    height: 21px;
+    width: 21px;
+  }
+
+  /* Sizes: what holds one line of text, one step up with it. */
+  :is(.mc-bevel, .mc-field, .mc-input, [data-slot='tabs-list'], [data-slot='select-trigger']) {
+    &.h-6 {
+      height: 30px;
+    }
+    &.h-7 {
+      height: 34px;
+    }
+    &:is(.h-8, [data-size='sm']) {
+      height: 38px;
+    }
+    &:is(.h-9, [data-size='default']) {
+      height: 44px;
+    }
+    &.h-10 {
+      height: 48px;
+    }
+    &.size-7 {
+      height: 34px;
+      width: 34px;
+    }
+    &:is(.size-8, .h-8.w-8) {
+      height: 38px;
+      width: 38px;
+    }
+    &:is(.size-9, .h-9.w-9) {
+      height: 44px;
+      width: 44px;
+    }
+  }
+  input[type='checkbox'] {
+    height: 20px;
+    width: 20px;
+  }
+  .uppercase,
+  .mp-tag,
+  .mc-tag,
+  .mc-display,
+  h1.font-minecraft {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .mp-tag {
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+  .mc-tag {
+    font-weight: 700;
+  }
+  .mc-display,
+  h1.font-minecraft {
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+  [data-slot='card-title'],
+  .mc-panel > .mc-titlebar > span.font-minecraft,
+  h2.font-minecraft,
+  h3.font-minecraft {
+    color: var(--sw-ink);
+    font-weight: 800;
+  }
+  [data-slot='card-title'] {
+    font-size: var(--text-xl);
+    line-height: 1.2;
+  }
+  .font-mono:not(code, pre, textarea, .mp-dark, .mp-dark *) {
+    font-family: var(--font-sans);
+  }
+  .drop-shadow-glow,
+  .mc-btn,
+  .mc-bevel,
+  .mc-tag,
+  .mc-count {
+    text-shadow: none;
+  }
+
+  svg.lucide {
+    flex-shrink: 0;
+  }
+
+  .mc-panel {
+    background: var(--sw-paper);
+    border: var(--sw-block);
+    border-radius: var(--radius);
+    box-shadow: var(--sw-cast) var(--sw-cast) 0 var(--sw-shadow);
+  }
+  .mc-panel::before {
+    display: none;
+  }
+  .mc-panel .mc-panel {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  /* A server's tab is a card inside a card: one of the two paddings is enough. */
+  [role='tabpanel'] .mc-panel[data-slot='card'] {
+    padding-block: 8px;
+
+    > [data-slot='card-header'],
+    > [data-slot='card-content'] {
+      padding-inline: 12px;
+    }
+  }
+  .mc-titlebar {
+    background: none;
+    border-bottom: var(--sw-block);
+    box-shadow: none;
+  }
+  .mc-panel > .mc-titlebar {
+    border-bottom: 0;
+    gap: 8px;
+    padding: 20px 20px 0;
+  }
+  .mc-panel > .mc-titlebar:last-child {
+    padding-bottom: 20px;
+  }
+  .mc-panel > .mc-titlebar > span.font-minecraft {
+    font-size: var(--text-xl);
+    line-height: 1.2;
+  }
+  .mc-panel > .mc-titlebar > a.font-minecraft {
+    font-size: var(--text-sm);
+  }
+  .mc-titlebar .mc-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  /* The server list on a tablet: the name gets the first line, as upstream does on a phone. */
+  @media (max-width: 1023px) {
+    .mc-panel > .items-stretch > .sm\:flex-nowrap {
+      flex-wrap: wrap;
+    }
+    .mc-panel > .items-stretch .basis-56 {
+      flex-basis: 100%;
+    }
+    .mc-panel > .items-stretch .text-right {
+      text-align: left;
+    }
+    .mc-titlebar:has(> .mc-btn) h1 + p {
+      display: none;
+    }
+    [data-slot='card-header'].justify-between,
+    [data-slot='card-header'] > .justify-between {
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+    /* A short action stays beside the heading; two buttons go below it. */
+    [data-slot='card-header'].justify-between > :first-child,
+    [data-slot='card-header'] > .justify-between > :first-child {
+      flex: 1 1 60%;
+    }
+  }
+  .mc-panel > .mc-titlebar + .p-4 {
+    padding: 16px 20px 20px;
+  }
+  .mc-panel > .mc-titlebar + .flex.p-4 {
+    column-gap: 36px;
+  }
+
+  /* The account menu holds "Change language" on one line. */
+  header .relative > .absolute {
+    width: 17rem;
+  }
+  header.mc-titlebar {
+    background: var(--sw-paper);
+  }
+  /* A tablet in portrait: upstream's search box pushes the account menu off the page. */
+  @media (max-width: 1023px) {
+    header .w-56 {
+      width: 8rem;
+    }
+    header .w-56 kbd {
+      display: none;
+    }
+  }
+  .mp-blueprint > .fixed.left-0 {
+    background: var(--sw-side);
+    border-right: var(--sw-block) !important;
+    box-shadow: none !important;
+  }
+  .mp-blueprint > .fixed.left-0 [style*='border-top'] {
+    border-top: var(--sw-block) !important;
+  }
+  .mp-blueprint > .fixed.left-0 > .mc-titlebar {
+    border-bottom: 0;
+    padding-inline: 12px 8px;
+
+    .gap-3 {
+      column-gap: 8px;
+    }
+    .mc-bevel {
+      padding: 4px;
+    }
+  }
+  /* The menu's labels fill its width; a longer language wraps to two lines in the same row. */
+  .mp-blueprint > .fixed.left-0 :is(a, nav button).h-10 {
+    height: 46px;
+
+    > svg {
+      height: 24px;
+      width: 24px;
+    }
+    > span.font-minecraft {
+      font-size: 1.3125rem;
+      line-height: 1.05;
+      white-space: normal;
+    }
+  }
+  .mp-blueprint > .fixed.left-0 a.h-9 > svg {
+    height: 21px;
+    width: 21px;
+  }
+  .mp-blueprint > .fixed.left-0 .mc-field > span {
+    font-size: var(--text-xs);
+  }
+  /* Side-menu icons (Sidebar, SidebarServerNav) keep one hue each, pop-ink on a dark theme's active row; neighbors differ. */
+  .mp-blueprint > .fixed.left-0 :is(a[href*='/dashboard/'], nav button) > svg {
+    &:is(.lucide-house, .lucide-gamepad-2, .lucide-terminal, .lucide-code) {
+      color: var(--on-pop, var(--sw-brand));
+    }
+    &:is(.lucide-layout-dashboard, .lucide-server, .lucide-network, .lucide-scroll-text, .lucide-clock) {
+      color: var(--on-pop, var(--sw-sky-mark));
+    }
+    &:is(.lucide-folder-open, .lucide-archive) {
+      color: var(--on-pop, var(--sw-gold-mark));
+    }
+    &:is(.lucide-package, .lucide-cpu, .lucide-users) {
+      color: var(--on-pop, var(--sw-clay-mark));
+    }
+    &:is(.lucide-globe, .lucide-layers, .lucide-eye, .lucide-history) {
+      color: var(--on-pop, var(--sw-plum-fill));
+    }
+    &:is(.lucide-settings, .lucide-shield, .lucide-power, .lucide-activity) {
+      color: var(--on-pop, var(--sw-red-fill));
+    }
+  }
+
+  /* Selected: a loud field. In the side menu it is a block, and upstream's bar goes. */
+  [class*='bg-[var(--mc-emerald)]/1']:not([data-slot='tabs-trigger']),
+  [data-slot='tabs-trigger'][data-state='active'] {
+    @apply sw-pop;
+    background: var(--sw-brand-pop);
+  }
+  .mp-blueprint > .fixed.left-0 :is(a, button)[class*='bg-[var(--mc-emerald)]/1'] {
+    border-radius: var(--radius);
+    box-shadow:
+      inset 0 0 0 2px var(--sw-outline),
+      var(--sw-cast-small) var(--sw-cast-small) 0 var(--sw-shadow);
+
+    > span.absolute {
+      display: none;
+    }
+    > span {
+      font-weight: 700;
+    }
+  }
+  .bg-black\/25,
+  .bg-black\/30 {
+    background: var(--sw-paper);
+  }
+  .bg-black\/25.border-2 {
+    border: var(--sw-block);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  :is(a, button):is(.hover\:bg-black\/35, .hover\:bg-black\/30):hover {
+    background: color-mix(in srgb, var(--sw-ink) 7%, transparent);
+  }
+
+  .mc-slot {
+    background: var(--sw-field);
+    border: var(--sw-block);
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+  button.mc-slot,
+  a.mc-slot,
+  a > .mc-slot {
+    background: var(--sw-paper);
+  }
+  button.mc-slot:hover,
+  a.mc-slot:hover,
+  a:hover > .mc-slot {
+    background: var(--sw-field);
+    border-color: var(--sw-outline);
+    filter: none;
+    outline: 0;
+  }
+  /* The account button, open: its picture keeps a field of its own. */
+  [class*=' bg-emerald-600/2'] > .mc-slot {
+    --on-pop: initial;
+    color: var(--sw-ink);
+  }
+  a > .mc-slot {
+    padding: 12px 14px;
+  }
+  a > .mc-slot > .mb-2:last-child {
+    margin-bottom: 0;
+  }
+  .mc-slot--active,
+  .mc-slot:not(:has(> .mc-count)):has(> img:is([src*='emerald.webp'], [src*='%2Fgrass.webp'])) {
+    @apply sw-pop;
+    animation: none;
+    background: var(--sw-go-pop);
+    outline: 0;
+  }
+  .mc-slot:has(> img[src*='%2Fgold.webp']) {
+    @apply sw-pop;
+    background: var(--sw-gold-pop);
+  }
+
+  /* A slot that counts: the number stands beside its icon, not on top of it. */
+  .mc-slot:has(> .mc-count) {
+    gap: 10px;
+    padding-inline: 14px;
+    width: auto;
+  }
+  .mc-count {
+    color: var(--on-pop, var(--sw-ink));
+    font-weight: 800;
+  }
+  .mc-slot > .mc-count {
+    position: static;
+  }
+  .mc-slot > .mc-count.text-lg {
+    font-size: 34px;
+  }
+  .mc-slot:has(> .mc-count) + .font-minecraft {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    max-width: none;
+  }
+
+  header .mc-slot:has(> .mc-count) {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  @media (max-width: 1023px) {
+    .mc-titlebar + .flex > :has(> .mc-slot > .mc-count) {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+    }
+  }
+
+  .mc-btn,
+  .mc-bevel {
+    --cast: var(--sw-cast);
+    background: var(--sw-paper);
+    border: var(--sw-block) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--cast) var(--cast) 0 var(--sw-shadow);
+    color: var(--sw-ink);
+    font-weight: 700;
+    transition:
+      transform 0.11s ease-out,
+      box-shadow 0.11s ease-out;
+  }
+  .mc-bevel:is(.h-6, .h-7, .h-8, .size-7, .size-8, .size-9, .w-8) {
+    --cast: var(--sw-cast-small);
+  }
+  .mc-btn:hover,
+  .mc-bevel:where([class*=' bg-']:not(.bg-transparent)):hover {
+    @apply sw-pop;
+    background: var(--sw-gold-pop);
+    filter: none;
+  }
+  .mc-btn:active,
+  .mc-bevel:active {
+    box-shadow: 0 0 0 var(--sw-shadow);
+    transform: translate(var(--cast), var(--cast));
+  }
+  .mc-btn-emerald,
+  .mc-bevel:is(.bg-emerald-400, .bg-emerald-600) {
+    background: var(--sw-brand);
+    color: var(--sw-on-fill);
+  }
+  .mc-btn-emerald:hover,
+  .mc-bevel:is(.bg-emerald-400, .bg-emerald-600):hover {
+    background: var(--sw-brand-hover);
+    color: var(--sw-on-fill);
+  }
+  .mc-bevel[class*=' bg-red-'] {
+    @apply sw-pop;
+    background: var(--sw-red-pop);
+  }
+  .mc-bevel:is(.bg-destructive, .bg-red-600, .bg-red-700),
+  .mc-bevel:is(.bg-destructive, .bg-red-600, .bg-red-700):hover {
+    background: var(--sw-red-fill);
+    color: var(--sw-on-fill);
+  }
+  .mc-bevel[class*=' bg-amber-'] {
+    @apply sw-pop;
+    background: var(--sw-gold-pop);
+  }
+  .mc-bevel[class*='bg-[var(--mc-emerald)]/1'] {
+    @apply sw-pop;
+    background: var(--sw-brand-pop);
+  }
+  /* A button with no field of its own (ghost, link) stays flat. */
+  .mc-bevel:is(:not([class*=' bg-']), .bg-transparent) {
+    --cast: 0px;
+    background: none;
+    border-color: transparent !important;
+    color: inherit;
+  }
+  .mc-bevel:is(:not([class*=' bg-']), .bg-transparent):hover {
+    background: color-mix(in srgb, var(--sw-ink) 9%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mc-btn,
+    .mc-bevel {
+      transition: none;
+    }
+    .mc-btn:active,
+    .mc-bevel:active {
+      box-shadow: var(--cast) var(--cast) 0 var(--sw-shadow);
+      transform: none;
+    }
+  }
+  .bg-emerald-400,
+  .bg-emerald-300 {
+    background-color: var(--sw-brand);
+  }
+  .bg-emerald-400.text-gray-950 {
+    color: var(--sw-on-fill);
+  }
+  .ml-auto.flex:has(> .mc-bevel) {
+    align-items: center;
+
+    /* Start, Restart and the bin are one row of one height. */
+    > .mc-bevel.size-9 {
+      height: 38px;
+      width: 38px;
+    }
+  }
+  .mc-iconbtn {
+    border-radius: var(--radius);
+    color: var(--sw-ink-mute);
+  }
+  .mc-iconbtn:hover {
+    background: var(--sw-field);
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--sw-ink);
+  }
+  :is(a, button, [role='tab'], [role='radio'], [role='switch']):focus-visible {
+    outline: 3px solid var(--sw-sky-fill);
+    outline-offset: 2px;
+  }
+
+  .mc-field,
+  .mc-input,
+  [data-slot='tabs-list'] {
+    background: var(--sw-paper);
+    border: var(--sw-block) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none;
+    color: var(--sw-ink);
+  }
+  :is(.mc-field, .mc-input)::placeholder {
+    color: var(--sw-ink-mute);
+  }
+  /* A field the browser filled in. */
+  :is(.mc-field, .mc-input):-webkit-autofill {
+    -webkit-box-shadow: inset 0 0 0 1000px var(--sw-field);
+    -webkit-text-fill-color: var(--sw-ink);
+    caret-color: var(--sw-ink);
+  }
+  .mc-field:focus,
+  .mc-field:focus-visible,
+  .mc-input:focus {
+    box-shadow: 0 0 0 3px var(--sw-sky-pop);
+  }
+  .mc-tag,
+  .mc-chip,
+  [data-slot='badge'] {
+    background: var(--sw-paper);
+    border: var(--sw-block) !important;
+    border-radius: 4px !important;
+    box-shadow: var(--sw-cast-small) var(--sw-cast-small) 0 var(--sw-shadow);
+    color: var(--sw-ink);
+    font-weight: 700;
+    padding: 1px 7px;
+
+    &:is([class*=' bg-emerald-'], [class*=' bg-green-'], .bg-primary) {
+      @apply sw-pop;
+      background: var(--sw-go-pop);
+    }
+    &:is([class*=' bg-yellow-'], [class*=' bg-orange-'], [class*=' bg-amber-']) {
+      @apply sw-pop;
+      background: var(--sw-gold-pop);
+    }
+    &:is([class*=' bg-blue-'], [class*=' bg-cyan-']) {
+      @apply sw-pop;
+      background: var(--sw-sky-pop);
+    }
+    &[class*=' bg-red-'] {
+      @apply sw-pop;
+      background: var(--sw-red-pop);
+    }
+  }
+  kbd.mc-chip {
+    border-width: 1px !important;
+    box-shadow: none;
+    font-weight: 500;
+  }
+  /* A tag as wide as its row is not a button, so it lies flat. */
+  [data-slot='badge'].w-full {
+    box-shadow: none;
+  }
+  [data-slot='select-trigger'],
+  select {
+    background: var(--sw-paper) !important;
+    border: var(--sw-block) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none;
+  }
+  .mc-bar {
+    background: var(--sw-paper);
+    border: var(--sw-block);
+    border-radius: 4px;
+    box-shadow: none;
+    height: 14px;
+  }
+  .mc-bar__fill {
+    box-shadow: none;
+  }
+  .mc-bar__fill::after {
+    display: none;
+  }
+
+  /* The few colors upstream writes inline */
+  .mc-bar__fill[style*='157, 255, 63'] {
+    background-color: var(--sw-brand) !important;
+  }
+  .mc-bar__fill[style*='245, 197, 66'] {
+    background-color: var(--sw-gold-fill) !important;
+  }
+  .mc-bar__fill[style*='240, 90, 90'] {
+    background-color: var(--sw-red-fill) !important;
+  }
+  svg[style*='157, 255, 63'] {
+    color: var(--sw-brand-ink) !important;
+  }
+  svg[style*='245, 197, 66'] {
+    color: var(--sw-gold-ink) !important;
+  }
+  svg[style*='240, 90, 90'] {
+    color: var(--sw-red-ink) !important;
+  }
+  svg[style*='127, 178, 255'],
+  svg[style*='111, 227, 212'] {
+    color: var(--sw-sky-ink) !important;
+  }
+
+  /* Boxes inside a settings card */
+  [class*='rounded-'][class*='border-'][class*='bg-gray-']:not(input, textarea, button, [role='dialog'], [role='alertdialog']),
+  [class*='rounded-'][class*='border-'][class*='from-gray']:not(input, textarea, button, [role='dialog'], [role='alertdialog']),
+  [class*='rounded-'][class*='border-'][class*='via-gray']:not(input, textarea, button, [role='dialog'], [role='alertdialog']) {
+    background: var(--sw-row) !important;
+    border: var(--sw-block) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none !important;
+  }
+
+  div:is([class*=' bg-emerald-900/'], [class*=' bg-green-900/'], [class*=' bg-blue-900/'])[class*='rounded-'] {
+    background: var(--sw-row);
+    border: var(--sw-block);
+  }
+  /* A choice drawn as a card (a new server's edition and template), and what opens over the page. */
+  button[class*='rounded-'][class*='border-']:is([class*=' bg-gray-'], [class*=' bg-emerald-']):not([data-slot], .mc-bevel, .mc-btn) {
+    background: var(--sw-paper);
+    border: var(--sw-block);
+    border-radius: var(--radius);
+
+    &[class*=' bg-emerald-'] {
+      background: var(--sw-brand-tint);
+    }
+  }
+  [data-slot='dialog-content'][role],
+  [data-slot='alert-dialog-content'][role],
+  [data-slot='select-content'],
+  [role='menu'],
+  [data-slot='popover-content'],
+  header .relative > .absolute,
+  [data-sonner-toast] > div {
+    background: var(--sw-paper) !important;
+    border: var(--sw-block) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--sw-cast) var(--sw-cast) 0 var(--sw-shadow) !important;
+  }
+
+  /* Room for the last button's shadow where the dialog scrolls. */
+  [data-slot='dialog-footer'] {
+    padding: 0 4px 4px 0;
+  }
+
+  /* Notices, and the one row in a list that is in use. */
+  :is(div, p, li)[class*='border-']:not(.mp-dark *) {
+    &:is([class*='bg-amber-'], [class*='bg-yellow-']) {
+      background: var(--sw-gold-tint);
+      border: var(--sw-block);
+      border-radius: var(--radius);
+    }
+    &[class*='bg-red-'] {
+      background: var(--sw-red-tint);
+      border: var(--sw-block);
+      border-radius: var(--radius);
+    }
+    &:is([class*='bg-cyan-'], [class^='bg-blue-'], .p-2[class*=' bg-blue-9']) {
+      background: var(--sw-sky-tint);
+      border: var(--sw-block);
+      border-radius: var(--radius);
+    }
+  }
+  li[class*='bg-emerald-900/'] {
+    background: var(--sw-brand-tint);
+    border: var(--sw-block);
+  }
+  /* A choice in a row or a list, and the one that is taken. */
+  [class*=' bg-emerald-600/2'][class*='border-emerald-'] {
+    border: var(--sw-block);
+  }
+  [role='radio'].border-2 {
+    border-color: var(--sw-outline);
+    border-radius: var(--radius);
+  }
+  [role='option'].border-2 {
+    border-radius: var(--radius);
+  }
+  [class*=' bg-emerald-600/2'],
+  [class*=' bg-green-600/2'] {
+    @apply sw-pop;
+    border-radius: var(--radius);
+    background: var(--sw-brand-pop);
+  }
+  .mc-slot[style*='245, 197, 66'] {
+    @apply sw-pop;
+    background: var(--sw-gold-pop);
+    border-color: var(--sw-outline) !important;
+  }
+  .mc-slot[style*='240, 185, 90'] {
+    background: var(--sw-gold-tint);
+    border-color: var(--sw-outline) !important;
+  }
+  .mc-slot[style*='240, 90, 90'] {
+    background: var(--sw-red-tint);
+    border-color: var(--sw-outline) !important;
+  }
+  .text-amber-200\/80 {
+    color: var(--on-pop, var(--sw-gold-ink));
+  }
+  /* A locked choice: quieter ink, not faded below reading contrast. */
+  .cursor-not-allowed.opacity-60 {
+    opacity: 1;
+  }
+  .cursor-not-allowed.opacity-60 :is(span, p) {
+    color: var(--on-pop, var(--sw-ink-mute));
+  }
+
+  /* An accordion's label stands beside its icon; upstream spreads the two across the row. */
+  [data-slot='accordion-trigger'] > img + span {
+    margin-right: auto;
+  }
+
+  /* A theme's own colors beside its name, whichever theme is on. */
+  svg[data-palette] {
+    background: var(--sw-ground);
+    border: 2px solid var(--sw-outline);
+    border-radius: 4px;
+    box-sizing: content-box;
+    color: var(--sw-brand);
+    padding: 4px;
+  }
+
+  .mc-tooltip {
+    background: var(--sw-ink);
+    border: 0;
+    border-radius: 3px;
+    color: var(--sw-paper);
+    outline: 0;
+    text-shadow: none;
+  }
+  [data-slot='slider-track'] {
+    background: var(--sw-field);
+    border: var(--sw-block);
+    box-shadow: none;
+  }
+  [data-slot='slider-range'] {
+    background: var(--sw-brand);
+    box-shadow: none;
+  }
+  [data-slot='slider-thumb'] {
+    background: var(--sw-paper);
+    border: var(--sw-block);
+    border-radius: 4px;
+    box-shadow: none;
+  }
+  [data-slot='switch'] {
+    background: var(--sw-paper);
+    border: var(--sw-block);
+    box-shadow: none;
+  }
+  [data-slot='radio-group-indicator'] svg {
+    color: var(--on-pop, var(--sw-ink));
+    fill: var(--on-pop, var(--sw-ink));
+  }
+  [data-slot='switch'][data-state='checked'] {
+    background: var(--sw-brand);
+  }
+  [data-slot='switch-thumb'] {
+    background: var(--sw-ink-mute);
+    box-shadow: none;
+    height: 14px;
+    width: 14px;
+  }
+  [data-slot='switch-thumb'][data-state='checked'] {
+    background: var(--sw-on-fill);
+    translate: 23px 0;
+  }
+  ::selection {
+    background: var(--sw-sky-tint);
+    color: var(--sw-ink);
+  }
+  .custom-scrollbar {
+    scrollbar-color: var(--sw-line-strong) transparent;
+  }
+
+  input {
+    accent-color: var(--sw-brand);
+    caret-color: currentColor;
+  }
+
+  /* The file editor brings its own colors for code (FileEditor picks light or dark ones); the field is ours. */
+  .monaco-editor {
+    --vscode-editor-background: var(--sw-code);
+    --vscode-editorGutter-background: var(--sw-code);
+  }
+
+  .mp-dark.logs-container {
+    background: var(--sw-term-deep);
+    border: var(--sw-block);
+    border-radius: var(--radius);
+  }
+  .mp-dark {
+    --color-gray-100: var(--sw-term-ink);
+    --color-gray-200: var(--sw-term-ink);
+    --color-gray-300: var(--sw-term-soft);
+    --color-gray-400: var(--sw-term-soft);
+    --color-gray-500: var(--sw-term-soft);
+    --color-gray-600: var(--sw-term-line);
+    --color-gray-700: var(--sw-term-line);
+    --color-gray-800: var(--sw-term);
+    --color-gray-900: var(--sw-term-deep);
+    --color-emerald-300: var(--sw-term-green);
+    --color-emerald-400: var(--sw-term-green);
+    --color-emerald-500: var(--sw-term-green);
+    --color-green-300: var(--sw-term-green);
+    --color-green-400: var(--sw-term-green);
+    --color-green-500: var(--sw-term-green);
+    --mc-frame: var(--sw-term-line);
+    --mc-stone: var(--sw-term);
+    --mc-stone-deep: var(--sw-term-deep);
+    --mc-emerald: var(--sw-term-green);
+  }
+}
+
+/* 4. Icons. The <img> stays, with its size and alt text; its picture is pushed out of its box and a glyph cut from the text color. */
+/* Shapes: our own, and lucide 1.94's, whose ISC and Feather MIT notices are in skram-worlds.NOTICE.txt. */
+:root {
+  --glyph-logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 12h14v1.5Q15 15 13.5 15h-11Q1 15 1 13.5z'/%3E%3Cpath fill-rule='evenodd' d='M2.5 1h11Q15 1 15 2.5V12H1V2.5Q1 1 2.5 1zM3 8h2V6h3V4h5v2h-3v2H7v2H3z'/%3E%3C/svg%3E");
+  --glyph-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5'/%3E%3Cpath d='M12 22V12'/%3E%3C/svg%3E");
+  --glyph-circle-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z'/%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E");
+  --glyph-circle-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1'/%3E%3C/svg%3E");
+  --glyph-circle-slash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='9' x2='15' y1='15' y2='9'/%3E%3C/svg%3E");
+  --glyph-loader: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v4'/%3E%3Cpath d='m16.2 7.8 2.9-2.9'/%3E%3Cpath d='M18 12h4'/%3E%3Cpath d='m16.2 16.2 2.9 2.9'/%3E%3Cpath d='M12 18v4'/%3E%3Cpath d='m4.9 19.1 2.9-2.9'/%3E%3Cpath d='M2 12h4'/%3E%3Cpath d='m4.9 4.9 2.9 2.9'/%3E%3C/svg%3E");
+  --glyph-server: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='8' x='2' y='2' rx='2' ry='2'/%3E%3Crect width='20' height='8' x='2' y='14' rx='2' ry='2'/%3E%3Cline x1='6' x2='6.01' y1='6' y2='6'/%3E%3Cline x1='6' x2='6.01' y1='18' y2='18'/%3E%3C/svg%3E");
+  --glyph-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+  --glyph-folder-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E");
+  --glyph-settings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --glyph-cpu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20v2'/%3E%3Cpath d='M12 2v2'/%3E%3Cpath d='M17 20v2'/%3E%3Cpath d='M17 2v2'/%3E%3Cpath d='M2 12h2'/%3E%3Cpath d='M2 17h2'/%3E%3Cpath d='M2 7h2'/%3E%3Cpath d='M20 12h2'/%3E%3Cpath d='M20 17h2'/%3E%3Cpath d='M20 7h2'/%3E%3Cpath d='M7 20v2'/%3E%3Cpath d='M7 2v2'/%3E%3Crect x='4' y='4' width='16' height='16' rx='2'/%3E%3Crect x='8' y='8' width='8' height='8' rx='1'/%3E%3C/svg%3E");
+  --glyph-memory-stick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12v-2'/%3E%3Cpath d='M12 18v-2'/%3E%3Cpath d='M16 12v-2'/%3E%3Cpath d='M16 18v-2'/%3E%3Cpath d='M2 11h1.5'/%3E%3Cpath d='M20 18v-2'/%3E%3Cpath d='M20.5 11H22'/%3E%3Cpath d='M4 18v-2'/%3E%3Cpath d='M8 12v-2'/%3E%3Cpath d='M8 18v-2'/%3E%3Crect x='2' y='6' width='20' height='10' rx='2'/%3E%3C/svg%3E");
+  --glyph-hard-drive: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16h.01'/%3E%3Cpath d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3Cpath d='M21.946 12.013H2.054'/%3E%3Cpath d='M6 16h.01'/%3E%3C/svg%3E");
+  --glyph-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/%3E%3Ccircle cx='7.5' cy='7.5' r='.5' fill='black'/%3E%3C/svg%3E");
+  --glyph-user-round: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='5'/%3E%3Cpath d='M20 21a8 8 0 0 0-16 0'/%3E%3C/svg%3E");
+  --glyph-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
+  --glyph-anvil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10H6a4 4 0 0 1-4-4 1 1 0 0 1 1-1h4'/%3E%3Cpath d='M7 5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1 7 7 0 0 1-7 7H8a1 1 0 0 1-1-1z'/%3E%3Cpath d='M9 12v5'/%3E%3Cpath d='M15 12v5'/%3E%3Cpath d='M5 20a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3 1 1 0 0 1-1 1H6a1 1 0 0 1-1-1'/%3E%3C/svg%3E");
+  --glyph-lightbulb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+  --glyph-book: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20'/%3E%3C/svg%3E");
+  --glyph-library: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6 4 14'/%3E%3Cpath d='M12 6v14'/%3E%3Cpath d='M8 8v12'/%3E%3Cpath d='M4 4v16'/%3E%3C/svg%3E");
+  --glyph-bow-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3h4v4'/%3E%3Cpath d='M18.575 11.082a13 13 0 0 1 1.048 9.027 1.17 1.17 0 0 1-1.914.597L14 17'/%3E%3Cpath d='M7 10 3.29 6.29a1.17 1.17 0 0 1 .6-1.91 13 13 0 0 1 9.03 1.05'/%3E%3Cpath d='M7 14a1.7 1.7 0 0 0-1.207.5l-2.646 2.646A.5.5 0 0 0 3.5 18H5a1 1 0 0 1 1 1v1.5a.5.5 0 0 0 .854.354L9.5 18.207A1.7 1.7 0 0 0 10 17v-2a1 1 0 0 0-1-1z'/%3E%3Cpath d='M9.707 14.293 21 3'/%3E%3C/svg%3E");
+  --glyph-flask-conical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2'/%3E%3Cpath d='M6.453 15h11.094'/%3E%3Cpath d='M8.5 2h7'/%3E%3C/svg%3E");
+  --glyph-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+  --glyph-square-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 11 2-2-2-2'/%3E%3Cpath d='M11 13h4'/%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3C/svg%3E");
+  --glyph-compass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z'/%3E%3C/svg%3E");
+  --glyph-paw-print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='4' r='2'/%3E%3Ccircle cx='18' cy='8' r='2'/%3E%3Ccircle cx='20' cy='16' r='2'/%3E%3Cpath d='M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z'/%3E%3C/svg%3E");
+  --glyph-swords: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m13 19 6-6'/%3E%3Cpath d='M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5'/%3E%3Cpath d='m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586'/%3E%3Cpath d='m16 16 4 4'/%3E%3Cpath d='m19 21 2-2'/%3E%3Cpath d='m5 14 4 4'/%3E%3Cpath d='m5 21-2-2'/%3E%3Cpath d='M7.5 16.5 4 20'/%3E%3C/svg%3E");
+  --glyph-crosshair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='22' x2='18' y1='12' y2='12'/%3E%3Cline x1='6' x2='2' y1='12' y2='12'/%3E%3Cline x1='12' x2='12' y1='6' y2='2'/%3E%3Cline x1='12' x2='12' y1='22' y2='18'/%3E%3C/svg%3E");
+  --glyph-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2'/%3E%3Cpath d='M12 20v2'/%3E%3Cpath d='m4.93 4.93 1.41 1.41'/%3E%3Cpath d='m17.66 17.66 1.41 1.41'/%3E%3Cpath d='M2 12h2'/%3E%3Cpath d='M20 12h2'/%3E%3Cpath d='m6.34 17.66-1.41 1.41'/%3E%3Cpath d='m19.07 4.93-1.41 1.41'/%3E%3C/svg%3E");
+  --glyph-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  --glyph-feather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z'/%3E%3Cpath d='M16 8 2 22'/%3E%3Cpath d='M17.488 15H9'/%3E%3C/svg%3E");
+  --glyph-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'/%3E%3C/svg%3E");
+  --glyph-archive: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='5' x='2' y='3' rx='1'/%3E%3Cpath d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'/%3E%3Cpath d='M10 12h4'/%3E%3C/svg%3E");
+  --glyph-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --glyph-flask-round: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v6.292a7 7 0 1 0 4 0V2'/%3E%3Cpath d='M5 15h14'/%3E%3Cpath d='M8.5 2h7'/%3E%3C/svg%3E");
+  --glyph-apple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.528V3a1 1 0 0 1 1-1'/%3E%3Cpath d='M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21'/%3E%3C/svg%3E");
+  --glyph-funnel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z'/%3E%3C/svg%3E");
+  --glyph-fence: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z'/%3E%3Cpath d='M6 8h4'/%3E%3Cpath d='M6 18h4'/%3E%3Cpath d='m12 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z'/%3E%3Cpath d='M14 8h4'/%3E%3Cpath d='M14 18h4'/%3E%3Cpath d='m20 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z'/%3E%3C/svg%3E");
+  --glyph-map: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z'/%3E%3Cpath d='M15 5.764v15'/%3E%3Cpath d='M9 3.236v15'/%3E%3C/svg%3E");
+  --glyph-package: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z'/%3E%3Cpath d='M12 22V12'/%3E%3Cpolyline points='3.29 7 12 12 20.71 7'/%3E%3Cpath d='m7.5 4.27 9 5.15'/%3E%3C/svg%3E");
+  --glyph-hammer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9'/%3E%3Cpath d='m18 15 4-4'/%3E%3Cpath d='m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5'/%3E%3C/svg%3E");
+  --glyph-sprout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3'/%3E%3Cpath d='M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E");
+  --glyph-refresh-cw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/%3E%3Cpath d='M8 16H3v5'/%3E%3C/svg%3E");
+  --glyph-file-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E");
+  --glyph-users-round: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 21a8 8 0 0 0-16 0'/%3E%3Ccircle cx='10' cy='8' r='5'/%3E%3Cpath d='M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3'/%3E%3C/svg%3E");
+  --glyph-zap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z'/%3E%3C/svg%3E");
+  --glyph-repeat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 2 4 4-4 4'/%3E%3Cpath d='M3 11v-1a4 4 0 0 1 4-4h14'/%3E%3Cpath d='m7 22-4-4 4-4'/%3E%3Cpath d='M21 13v1a4 4 0 0 1-4 4H3'/%3E%3C/svg%3E");
+  --glyph-audio-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10v3'/%3E%3Cpath d='M6 6v11'/%3E%3Cpath d='M10 3v18'/%3E%3Cpath d='M14 8v7'/%3E%3Cpath d='M18 5v13'/%3E%3Cpath d='M22 10v3'/%3E%3C/svg%3E");
+  --glyph-scissors: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Cpath d='M8.12 8.12 12 12'/%3E%3Cpath d='M20 4 8.12 15.88'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M14.8 14.8 20 20'/%3E%3C/svg%3E");
+  --glyph-flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5'/%3E%3Cpath d='M12 7.5V9'/%3E%3Cpath d='M7.5 12H9'/%3E%3Cpath d='M16.5 12H15'/%3E%3Cpath d='M12 16.5V15'/%3E%3Cpath d='m8 8 1.88 1.88'/%3E%3Cpath d='M14.12 9.88 16 8'/%3E%3Cpath d='m8 16 1.88-1.88'/%3E%3Cpath d='M14.12 14.12 16 16'/%3E%3C/svg%3E");
+  --glyph-bomb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='13' r='9'/%3E%3Cpath d='M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95'/%3E%3Cpath d='m22 2-1.5 1.5'/%3E%3C/svg%3E");
+  --glyph-heart-pulse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3Cpath d='M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27'/%3E%3C/svg%3E");
+  --glyph-bone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z'/%3E%3C/svg%3E");
+  --glyph-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E");
+  --glyph-triangle-exclamation-point: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  --glyph-circle-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+  --glyph-circle-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+  --glyph-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  --glyph-key-round: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='.5' fill='black'/%3E%3C/svg%3E");
+  --glyph-train-track: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 17 17 2'/%3E%3Cpath d='m2 14 8 8'/%3E%3Cpath d='m5 11 8 8'/%3E%3Cpath d='m8 8 8 8'/%3E%3Cpath d='m11 5 8 8'/%3E%3Cpath d='m14 2 8 8'/%3E%3Cpath d='M7 22 22 7'/%3E%3C/svg%3E");
+  --glyph-handshake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m11 17 2 2a1 1 0 1 0 3-3'/%3E%3Cpath d='m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4'/%3E%3Cpath d='m21 3 1 11h-2'/%3E%3Cpath d='M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3'/%3E%3Cpath d='M3 4h8'/%3E%3C/svg%3E");
+  --glyph-timer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='10' x2='14' y1='2' y2='2'/%3E%3Cline x1='12' x2='15' y1='14' y2='11'/%3E%3Ccircle cx='12' cy='14' r='8'/%3E%3C/svg%3E");
+  --glyph-shield-user: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M6.376 18.91a6 6 0 0 1 11.249.003'/%3E%3Ccircle cx='12' cy='11' r='4'/%3E%3C/svg%3E");
+  --glyph-badge-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+  --glyph-container: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z'/%3E%3Cpath d='M10 21.9V14L2.1 9.1'/%3E%3Cpath d='m10 14 11.9-6.9'/%3E%3Cpath d='M14 19.8v-8.1'/%3E%3Cpath d='M18 17.5V9.4'/%3E%3C/svg%3E");
+  --glyph-book-bookmark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2'/%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20'/%3E%3C/svg%3E");
+  --glyph-circle-question-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  --glyph-rotate-cw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E");
+  --glyph-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v10'/%3E%3Cpath d='M18.4 6.6a9 9 0 1 1-12.77.04'/%3E%3C/svg%3E");
+  --glyph-gauge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 14 4-4'/%3E%3Cpath d='M3.34 19a10 10 0 1 1 17.32 0'/%3E%3C/svg%3E");
+  /* Ours: copies of block-icons/*.svg. Change the file there, not the line here. */
+  --glyph-ours-block: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 10h4v3h5v-3h4v4h5'/%3E%3C/svg%3E");
+  --glyph-ours-cage: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M8 3v3'/%3E%3Cpath d='M16 3v3'/%3E%3Cpath d='M8 18v3'/%3E%3Cpath d='M16 18v3'/%3E%3Cpath d='M12 9l3 3-3 3-3-3z'/%3E%3C/svg%3E");
+  --glyph-ours-chest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 11h6'/%3E%3Cpath d='M15 11h6'/%3E%3Crect x='9' y='9' width='6' height='5' rx='1'/%3E%3C/svg%3E");
+  --glyph-ours-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3h8l5 5v8l-5 5H8l-5-5V8z'/%3E%3Crect x='8.5' y='8.5' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+  --glyph-ours-ingot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 7h9a1 1 0 0 1 .9.6l3.7 8a1 1 0 0 1-.9 1.4H3.8a1 1 0 0 1-.9-1.4l3.7-8a1 1 0 0 1 .9-.6z'/%3E%3Cpath d='M9.5 11.5h5'/%3E%3C/svg%3E");
+  --glyph-ours-pickaxe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4c8.5-1 15 5.5 14 14'/%3E%3Cpath d='M9.5 4.5l10 10'/%3E%3Cpath d='M14.5 9.5L4 20'/%3E%3C/svg%3E");
+  --glyph-ours-portal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='2' width='16' height='20' rx='2'/%3E%3Cpath d='M9.5 7c2 1.7 2 3.3 0 5s-2 3.3 0 5'/%3E%3Cpath d='M14.5 7c2 1.7 2 3.3 0 5s-2 3.3 0 5'/%3E%3C/svg%3E");
+  --glyph-ours-stack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8.5' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+  --glyph-ours-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 4v4.5l-8.5 8.5L7 12.5 15.5 4z'/%3E%3Cpath d='m4.5 13 6.5 6.5'/%3E%3Cpath d='m7.5 16.5L4 20'/%3E%3C/svg%3E");
+  --glyph-ours-wings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9C9.5 5.5 6 4.5 2 5c.3 4 1.7 6.5 4 7.5-.3 1.8.2 3.2 1 4.5 3-.5 5-2.5 5-5.5z'/%3E%3Cpath d='M12 9c2.5-3.5 6-4.5 10-4-.3 4-1.7 6.5-4 7.5.3 1.8-.2 3.2-1 4.5-3-.5-5-2.5-5-5.5z'/%3E%3C/svg%3E");
+  --glyph-ours-workbench: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='6' rx='1'/%3E%3Cpath d='M9 4v6'/%3E%3Cpath d='M15 4v6'/%3E%3Cpath d='M5 10v10'/%3E%3Cpath d='M19 10v10'/%3E%3Cpath d='M5 16h14'/%3E%3C/svg%3E");
+  --glyph-ours-world: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.5 9.5H9V13h4v3.5h-2.5V21'/%3E%3Cpath d='M14 3.5V7h3v3h3.7'/%3E%3C/svg%3E");
+}
+@utility sw-icon {
+  background: var(--icon-ink, currentColor);
+  color: inherit !important; /* next/image writes color: transparent on every <img> */
+  filter: none;
+  mask: var(--icon) center / min(100%, var(--icon-size, 28px)) no-repeat;
+  object-position: -999px 0;
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+:root:is(.light, .nether, .end) {
+  img[src*='images/minepanel-logo.svg'] { @apply sw-icon; --icon: var(--glyph-box); --icon-ink: var(--sw-brand); }
+  /* Ours: the block and its extruded edge take the theme's color. The glyph is public/images/skram-worlds-logo.svg. */
+  img[src*='images/skram-worlds-logo.svg'] { @apply sw-icon; --icon: var(--glyph-logo); --icon-ink: linear-gradient(var(--sw-brand) 75%, var(--sw-brand-edge) 75%); --icon-size: 100%; }
+  img[src*='images%2Fanvil.webp'] { @apply sw-icon; --icon: var(--glyph-anvil); }
+  img[src*='images%2Fbarrier.webp'] { @apply sw-icon; --icon: var(--glyph-circle-slash); }
+  img[src*='images%2Fbeacon.webp'] { @apply sw-icon; --icon: var(--glyph-lightbulb); }
+  img[src*='images%2Fbook.webp'] { @apply sw-icon; --icon: var(--glyph-book); }
+  img[src*='images%2Fbookshelf.webp'] { @apply sw-icon; --icon: var(--glyph-library); }
+  img[src*='images%2Fbow.webp'] { @apply sw-icon; --icon: var(--glyph-bow-arrow); }
+  img[src*='images%2Fcauldron.webp'] { @apply sw-icon; --icon: var(--glyph-flask-conical); }
+  img[src*='images%2Fchest.webp'] { @apply sw-icon; --icon: var(--glyph-ours-chest); }
+  img[src*='images%2Fclock.webp'] { @apply sw-icon; --icon: var(--glyph-clock); }
+  img[src*='images%2Fcommand-block.webp'] { @apply sw-icon; --icon: var(--glyph-square-terminal); }
+  img[src*='images%2Fcompass.webp'] { @apply sw-icon; --icon: var(--glyph-compass); }
+  img[src*='images%2Fcow.jpg'] { @apply sw-icon; --icon: var(--glyph-paw-print); }
+  img[src*='images%2Fcrafting-table.webp'] { @apply sw-icon; --icon: var(--glyph-ours-workbench); }
+  img[src*='images%2Fcreeper.webp'] { @apply sw-icon; --icon: var(--glyph-swords); }
+  img[src*='images%2Fcrossbow.webp'] { @apply sw-icon; --icon: var(--glyph-crosshair); }
+  img[src*='images%2Fdaylight-detector.webp'] { @apply sw-icon; --icon: var(--glyph-sun); }
+  img[src*='images%2Fdiamond-pickaxe.webp'] { @apply sw-icon; --icon: var(--glyph-ours-pickaxe); }
+  img[src*='images%2Fdiamond-sword.webp'] { @apply sw-icon; --icon: var(--glyph-ours-sword); }
+  img[src*='images%2Fdiamond.webp'] { @apply sw-icon; --icon: var(--glyph-ours-gem); }
+  img[src*='images%2Feasy.png'] { @apply sw-icon; --icon: var(--glyph-shield); }
+  img[src*='images%2Felytra.webp'] { @apply sw-icon; --icon: var(--glyph-ours-wings); }
+  img[src*='images%2Femerald.webp'] { @apply sw-icon; --icon: var(--glyph-ours-gem); }
+  img[src*='images%2Fempty-chest.png'] { @apply sw-icon; --icon: var(--glyph-ours-chest); }
+  img[src*='images%2Fenchanted-book.webp'] { @apply sw-icon; --icon: var(--glyph-book-bookmark); }
+  img[src*='images%2Fender-pearl.webp'] { @apply sw-icon; --icon: var(--glyph-eye); }
+  img[src*='images%2Fender_chest.webp'] { @apply sw-icon; --icon: var(--glyph-archive); }
+  img[src*='images%2Fexperience-bottle.webp'] { @apply sw-icon; --icon: var(--glyph-flask-round); }
+  img[src*='images%2Fgold.webp'] { @apply sw-icon; --icon: var(--glyph-ours-ingot); }
+  img[src*='images%2Fgolden-apple.webp'] { @apply sw-icon; --icon: var(--glyph-apple); }
+  img[src*='images%2Fgrass-block.webp'] { @apply sw-icon; --icon: var(--glyph-ours-block); }
+  img[src*='images%2Fgrass.webp'] { @apply sw-icon; --icon: var(--glyph-ours-block); }
+  img[src*='images%2Fhard.png'] { @apply sw-icon; --icon: var(--glyph-flame); }
+  img[src*='images%2Fheart-of-the-sea.webp'] { @apply sw-icon; --icon: var(--glyph-heart); }
+  img[src*='images%2Fhopper.webp'] { @apply sw-icon; --icon: var(--glyph-funnel); }
+  img[src*='images%2Firon-bars.webp'] { @apply sw-icon; --icon: var(--glyph-fence); }
+  img[src*='images%2Firon-pick.webp'] { @apply sw-icon; --icon: var(--glyph-ours-pickaxe); }
+  img[src*='images%2Flapis.webp'] { @apply sw-icon; --icon: var(--glyph-ours-gem); }
+  img[src*='images%2Floading-cube.webp'] { @apply sw-icon; --icon: var(--glyph-ours-block); }
+  img[src*='images%2Fmap.webp'] { @apply sw-icon; --icon: var(--glyph-map); }
+  img[src*='images/modrinth.svg'] { @apply sw-icon; --icon: var(--glyph-package); }
+  img[src*='images%2Fname_tag.webp'] { @apply sw-icon; --icon: var(--glyph-tag); }
+  img[src*='images%2Fneoforged.png'] { @apply sw-icon; --icon: var(--glyph-hammer); }
+  img[src*='images%2Fnether.webp'] { @apply sw-icon; --icon: var(--glyph-ours-portal); }
+  img[src*='images%2Fnetherite-ingot.webp'] { @apply sw-icon; --icon: var(--glyph-ours-ingot); }
+  img[src*='images%2Foak-sapling.webp'] { @apply sw-icon; --icon: var(--glyph-sprout); }
+  img[src*='images%2Fobserver.webp'] { @apply sw-icon; --icon: var(--glyph-refresh-cw); }
+  img[src*='images%2Fpaper.webp'] { @apply sw-icon; --icon: var(--glyph-file-text); }
+  img[src*='images%2Fpeaceful.png'] { @apply sw-icon; --icon: var(--glyph-feather); }
+  img[src*='images%2Fplayer-head.png'] { @apply sw-icon; --icon: var(--glyph-user-round); }
+  img[src*='images%2Fredstone.webp'] { @apply sw-icon; --icon: var(--glyph-zap); }
+  img[src*='images%2Frepeater.webp'] { @apply sw-icon; --icon: var(--glyph-repeat); }
+  img[src*='images%2Fsculk-shrieker.webp'] { @apply sw-icon; --icon: var(--glyph-audio-lines); }
+  img[src*='images%2Fserver-icon.png'] { @apply sw-icon; --icon: var(--glyph-server); }
+  img[src*='images%2Fshears.webp'] { @apply sw-icon; --icon: var(--glyph-scissors); }
+  img[src*='images%2Fshield.png'] { @apply sw-icon; --icon: var(--glyph-shield); }
+  img[src*='images%2Fspawner.webp'] { @apply sw-icon; --icon: var(--glyph-ours-cage); }
+  img[src*='images%2Fstar.png'] { @apply sw-icon; --icon: var(--glyph-star); }
+  img[src*='images%2Fstructure.webp'] { @apply sw-icon; --icon: var(--glyph-ours-stack); }
+  img[src*='images%2Fsunflower.webp'] { @apply sw-icon; --icon: var(--glyph-flower); }
+  img[src*='images%2Fsword.png'] { @apply sw-icon; --icon: var(--glyph-ours-sword); }
+  img[src*='images%2Ftnt.webp'] { @apply sw-icon; --icon: var(--glyph-bomb); }
+  img[src*='images%2Ftotem-of-undying.webp'] { @apply sw-icon; --icon: var(--glyph-heart-pulse); }
+  img[src*='images%2Ftrident.webp'] { @apply sw-icon; --icon: var(--glyph-swords); }
+  img[src*='images%2Fvillager.png'] { @apply sw-icon; --icon: var(--glyph-users-round); }
+  img[src*='images%2Fwither-skeleton-skull.webp'] { @apply sw-icon; --icon: var(--glyph-bone); }
+
+  /* Upstream names these two and ships neither, so the browser would draw its own broken picture. */
+  img:is([src*='images%2Fgrass-block.webp'], [src*='images%2Fempty-chest.png']) {
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E");
+  }
+
+  /* Pictures with two jobs, or a job they do not show. When a merge moves the named upstream component, the picture's own rule above applies. */
+
+  /* StatusSlot, ServerQuickView and Home's counts: a server's state. An item in PlayerInventory sits one span deeper. */
+  .mc-slot > img[src*='images%2Femerald.webp'],
+  .mc-slot > img[src*='images%2Fgrass.webp'] { --icon: var(--glyph-circle-play); --icon-ink: var(--on-pop, var(--sw-go-ink)); }
+  .mc-slot > img[src*='images%2Fgold.webp'] { --icon: var(--glyph-loader); --icon-ink: var(--on-pop, var(--sw-gold-ink)); }
+  .mc-slot > img[src*='images%2Flapis.webp'] { --icon: var(--glyph-loader); --icon-ink: var(--sw-ink-mute); }
+  .mc-slot > img[src*='images%2Fredstone.webp'],
+  .mc-slot > img[src*='images%2Fbarrier.webp'] { --icon: var(--glyph-circle-stop); --icon-ink: var(--sw-ink-mute); }
+  .mc-slot > img[src*='images%2Fcommand-block.webp'] { --icon: var(--glyph-server); }
+  header .mc-slot img { --icon-size: 18px; }
+  img:is([width='64'], [width='80']) { --icon-size: 52px; }
+
+  /* Home: the resource bars and the quick actions. */
+  span.font-minecraft > img[src*='images%2Fdiamond.webp'] { --icon: var(--glyph-cpu); }
+  span.font-minecraft > img[src*='images%2Femerald.webp'] { --icon: var(--glyph-memory-stick); }
+  span.font-minecraft > img[src*='images%2Fgold.webp'] { --icon: var(--glyph-hard-drive); }
+  .mc-btn > img[src*='images%2Fcrafting-table.webp'] { --icon: var(--glyph-plus); }
+  .mc-btn > img[src*='images%2Fcommand-block.webp'] { --icon: var(--glyph-server); }
+  .mc-btn > img[src*='images%2Fchest.webp'] { --icon: var(--glyph-folder-open); }
+  .mc-btn > img[src*='images%2Fredstone.webp'] { --icon: var(--glyph-settings); }
+
+  /* A setting's label, by its field: ServerTypeTab, GameTab, AccessTab, ResourcesTab, LifecycleTab, AdvancedTab. */
+  label:is([for='minecraftVersion'], [for='bedrockVersion']) > img { --icon: var(--glyph-tag); }
+  label[for='dockerImage'] > img { --icon: var(--glyph-container); }
+  label[for='seed'] > img { --icon: var(--glyph-sprout); }
+  label[for='difficulty'] > img { --icon: var(--glyph-gauge); }
+  label[for='spawnProtection'] > img { --icon: var(--glyph-shield); }
+  label[for='experimental-minecart_improvements'] > img { --icon: var(--glyph-train-track); }
+  label[for='experimental-trade_rebalance'] > img { --icon: var(--glyph-handshake); }
+  label[for='onlineMode'] > img { --icon: var(--glyph-badge-check); }
+  label[for='ops'] > img { --icon: var(--glyph-shield-user); }
+  label:is([for='initMemory'], [for='maxMemory'], [for='memoryReservation']) > img { --icon: var(--glyph-memory-stick); }
+  label:is([for='cpuLimit'], [for='cpuReservation']) > img { --icon: var(--glyph-cpu); }
+  label[for='enableAutoStop'] > img { --icon: var(--glyph-power); }
+  label[for='stopDelay'] > img { --icon: var(--glyph-timer); }
+  label[for='restartPolicy'] > img { --icon: var(--glyph-rotate-cw); }
+  label[for='logTimestamp'] > img { --icon: var(--glyph-clock); }
+
+  /* Alt texts upstream does not translate: ModsTab's key notice, ConnectionErrorDialog's hint. */
+  img[alt='API Key'] { --icon: var(--glyph-key-round); }
+  img[alt='Help'] { --icon: var(--glyph-circle-question-mark); }
+
+  /* minecraft-toast.tsx: the outcome. */
+  [data-sonner-toast] img[src*='images%2Femerald.webp'] { --icon: var(--glyph-circle-check); --icon-ink: var(--sw-brand-ink); }
+  [data-sonner-toast] img[src*='images%2Fredstone.webp'] { --icon: var(--glyph-circle-x); --icon-ink: var(--sw-red-ink); }
+  [data-sonner-toast] img[src*='images%2Fgold.webp'] { --icon: var(--glyph-triangle-exclamation-point); --icon-ink: var(--sw-gold-ink); }
+  [data-sonner-toast] img[src*='images%2Fdiamond.webp'] { --icon: var(--glyph-info); --icon-ink: var(--sw-sky-ink); }
+  [data-sonner-toast] img[src*='images%2Fender-pearl.webp'] { --icon: var(--glyph-loader); --icon-ink: var(--sw-plum-ink); }
+
+  /* A picture (or glyph) that only decorates a heading goes, and its gap with it. */
+  img:has(+ h1),
+  .mc-panel > .mc-titlebar > span.font-minecraft > :is(img, svg),
+  [data-slot='card-title'] > img,
+  :is(h2, h3, h4) > img {
+    display: none;
+  }
+  /* Pictures with no job: the sign-in backdrop and row of three (app/page.tsx), Footer's compass, ServerLoadingSkeleton's three. */
+  .pointer-events-none > [class*=' opacity-'] > img,
+  main .space-x-6 > img,
+  footer img,
+  [class*='animate-float'] > img {
+    display: none;
+  }
+}

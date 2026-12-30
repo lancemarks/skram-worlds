@@ -1,3 +1,6 @@
+import { Reflector } from '@nestjs/core';
+import { PATH_METADATA } from '@nestjs/common/constants';
+import { SESSION_ONLY_KEY } from './decorators/session-only.decorator';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -337,9 +340,19 @@ describe('AuthController', () => {
       await expect(controller.setupAdmin({ username: 'a', email: 'a@x.com', password: 'secret12' }, mockResponse as Response)).rejects.toThrow(ForbiddenException);
     });
 
-    it('getMe returns the session user', async () => {
+    it('getMe answers whoever the request is, token or cookie', async () => {
       authService.getSessionUser.mockResolvedValue(session(true) as any);
       expect(await controller.getMe(req)).toMatchObject({ userId: 1 });
+      expect(authService.getSessionUser).toHaveBeenCalledWith(req.user);
+    });
+
+    it('opens only getMe to API tokens', () => {
+      const reflector = new Reflector();
+      const sessionOnly = (handler: (...args: any[]) => unknown) => reflector.getAllAndOverride<boolean>(SESSION_ONLY_KEY, [handler, AuthController]);
+      const routes = Object.getOwnPropertyNames(AuthController.prototype).filter((name) => Reflect.hasMetadata(PATH_METADATA, AuthController.prototype[name]));
+
+      expect(routes).toEqual(expect.arrayContaining(['listInvitations', 'createInvitation', 'getInvitationLink']));
+      expect(routes.filter((name) => !sessionOnly(AuthController.prototype[name]))).toEqual(['getMe']);
     });
 
     it('invitation management requires manageUsers', async () => {

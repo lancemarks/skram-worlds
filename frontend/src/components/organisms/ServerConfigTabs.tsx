@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/hooks/useLanguage";
 import { type ServerPaletteItem } from "./CommandPalette";
 import { useServerNavStore, type ServerNavItem } from "@/lib/store/server-nav-store";
 import { useBackupRestore } from "@/lib/hooks/useBackupRestore";
+import { useCanViewFiles } from "@/lib/hooks/useCanViewFiles";
 import { useConfigMode } from "@/lib/hooks/useConfigMode";
 import { advancedTabIsInUse, jvmOptionsInUse } from "@/lib/server-config/advanced-tabs";
 import { ConfigModeToggle } from "../molecules/ConfigModeToggle";
@@ -23,6 +24,7 @@ const ModWatchTab = dynamic(() => import("../molecules/Tabs/ModWatchTab").then(m
 const PluginsTab = dynamic(() => import("../molecules/Tabs/PluginsTab").then(mod => mod.PluginsTab));
 const ResourcesTab = dynamic(() => import("../molecules/Tabs/ResourcesTab").then(mod => mod.ResourcesTab));
 const GameTab = dynamic(() => import("../molecules/Tabs/GameTab").then(mod => mod.GameTab));
+const BedrockWorldsTab = dynamic(() => import("../molecules/Tabs/BedrockWorldsTab").then(mod => mod.BedrockWorldsTab));
 const WorldsTab = dynamic(() => import("../molecules/Tabs/WorldsTab").then(mod => mod.WorldsTab));
 const AccessTab = dynamic(() => import("../molecules/Tabs/AccessTab").then(mod => mod.AccessTab));
 const NetworkTab = dynamic(() => import("../molecules/Tabs/NetworkTab").then(mod => mod.NetworkTab));
@@ -71,6 +73,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const { t } = useLanguage();
   const backupRestore = useBackupRestore(serverId);
   const { mode: configMode, setMode: setConfigMode } = useConfigMode();
+  const showFilesTab = useCanViewFiles();
   const setNav = useServerNavStore((state) => state.setNav);
   const setActiveNav = useServerNavStore((state) => state.setActive);
   const clearNav = useServerNavStore((state) => state.clear);
@@ -87,7 +90,6 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const showResourcesTab = isJava; // JVM settings only apply to Java
   const showCommandsTab = isJava; // RCON only works with Java
   const showBackupsTab = isJava; // mc-backup drives the world save over RCON
-  const showWorldsTab = isJava; // world switching is Java-only server side
   const showActivityTab = isJava; // tails the Java log file; Bedrock has no latest.log
 
   const isServerRunning = serverStatus === "running" || serverStatus === "starting";
@@ -99,7 +101,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   const tabsMeta: (ServerNavItem & { show: boolean; advanced?: boolean; keywords?: string })[] = [
     { value: "type", label: t("serverType"), icon: Server, group: "config", show: true, disabled: false },
     { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: false },
-    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: showWorldsTab, disabled: false },
+    { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: true, disabled: false },
     { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: false },
     { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: isServerRunning, advanced: true },
     { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: false },
@@ -113,7 +115,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
     { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
     { value: "players", label: t("players"), icon: Users, group: "operation", show: true, disabled: false, keywords: "jugadores players stats estadisticas inventario inventory logros advancements sesiones sessions online kick ban" },
-    { value: "files", label: t("files"), icon: FolderOpen, group: "operation", show: true, disabled: false, keywords: "archivos files carpetas folders editar edit subir upload descargar download properties" },
+    { value: "files", label: t("files"), icon: FolderOpen, group: "operation", show: showFilesTab, disabled: false, keywords: "archivos files carpetas folders editar edit subir upload descargar download properties" },
     { value: "metrics", label: t("metrics"), icon: Activity, group: "monitoring", show: true, disabled: false, keywords: "metricas metrics tps mspt cpu ram memoria memory spark rendimiento performance lag" },
     { value: "activity", label: t("activity"), icon: History, group: "monitoring", show: showActivityTab, disabled: false, keywords: "actividad activity eventos events muertes deaths chat historial history" },
     { value: "tasks", label: t("tasks"), icon: Clock, group: "monitoring", show: true, disabled: false, keywords: "tareas tasks programadas scheduled cron reinicio restart automatico automatic" },
@@ -156,9 +158,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
           { value: "set-texturepack", label: t("texturepackRequired"), icon: Gamepad2, target: "game", group: t("game"), field: "texturepackRequired", keywords: "texture pack textura resource pack paquete recursos" },
         ]
       : []),
-    ...(showWorldsTab
-      ? [{ value: "set-worlds", label: t("worlds"), icon: Globe, target: "worlds", group: t("worlds"), keywords: "mundo world biblioteca library importar import cambiar switch level name" }]
-      : []),
+    { value: "set-worlds", label: t("worlds"), icon: Globe, target: "worlds", group: t("worlds"), keywords: "mundo world biblioteca library importar import cambiar switch level name" },
     { value: "set-access", label: t("accessControl"), icon: Shield, target: "access", group: t("access"), field: "onlineMode", keywords: "online mode premium no premium cracked pirata" },
     { value: "set-whitelist", label: t("whiteList"), icon: Shield, target: "access", group: t("access"), field: "whiteList", keywords: "whitelist lista blanca permitidos allowed jugadores players" },
     { value: "set-ops", label: t("serverOperators"), icon: Shield, target: "access", group: t("access"), field: "ops", keywords: "op ops operadores operators admin administrador permisos permissions" },
@@ -231,6 +231,12 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
       setSavedConfig(config);
     }
   }, [config, savedConfig]);
+
+  // For fields another endpoint already stored, so they do not count as unsaved.
+  const applyStored = (fields: Partial<ServerConfig>) => {
+    for (const field of Object.keys(fields) as (keyof ServerConfig)[]) updateConfig(field, fields[field]);
+    setSavedConfig((saved) => saved && { ...saved, ...fields });
+  };
 
   // Detect unsaved changes. Mod Watch, spawn point and tick command fields are excluded: they save
   // through their own endpoints and PUT /servers/:id drops them, so they can never be a pending whole-form change.
@@ -360,7 +366,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
       <ConfigModeToggle mode={configMode} onChange={setConfigMode} hiddenCount={hiddenTabCount} />
 
-      {isServerRunning && tabsMeta.find((tab) => tab.value === activeTab)?.group === "config" && (
+      {/* A Bedrock world switch applies at once, so its tab has nothing waiting for a restart. */}
+      {isServerRunning && !(isBedrock && activeTab === "worlds") && tabsMeta.find((tab) => tab.value === activeTab)?.group === "config" && (
         <div className="mc-slot p-4 flex items-start gap-3 animate-fade-in-up" style={{ borderColor: "#f5c542" }}>
           <div className="shrink-0 mt-0.5">
             <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
@@ -386,11 +393,13 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
                 <GameTab config={config} updateConfig={updateConfig} />
               </TabsContent>
 
-              {showWorldsTab && (
-                <TabsContent value="worlds" className="space-y-4 mt-0">
+              <TabsContent value="worlds" className="space-y-4 mt-0">
+                {isJava ? (
                   <WorldsTab serverId={serverId} config={config} updateConfig={updateConfig} />
-                </TabsContent>
-              )}
+                ) : (
+                  <BedrockWorldsTab key={serverId} serverId={serverId} running={isServerRunning} onSwitched={applyStored} />
+                )}
+              </TabsContent>
 
               <TabsContent value="access" className="space-y-4 mt-0">
                 <AccessTab config={config} updateConfig={updateConfig} running={isServerRunning} />

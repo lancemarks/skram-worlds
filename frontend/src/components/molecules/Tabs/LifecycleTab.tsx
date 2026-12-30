@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Clock, HelpCircle } from 'lucide-react';
 import { ServerConfig } from '@/lib/types/types';
 import { useLanguage } from '@/lib/hooks/useLanguage';
+import { useIsAdmin } from '@/lib/hooks/useIsAdmin';
 import Image from 'next/image';
 import { EventCommandsCard } from './EventCommandsCard';
 
@@ -25,6 +26,7 @@ interface LifecycleTabProps {
 
 export const LifecycleTab: FC<LifecycleTabProps> = ({ config, updateConfig }) => {
   const { t } = useLanguage();
+  const isAdmin = useIsAdmin();
   const isJava = config.edition !== 'BEDROCK';
   const autoStopEnabled = config.enableAutoStop === true;
 
@@ -96,7 +98,7 @@ export const LifecycleTab: FC<LifecycleTabProps> = ({ config, updateConfig }) =>
                 id="enableAutoStop"
                 checked={config.enableAutoStop || false}
                 onCheckedChange={handleAutoStopChange}
-                disabled={config.enableAutoPause}
+                disabled={config.enableAutoPause || !isAdmin}
               />
             </div>
 
@@ -309,6 +311,7 @@ export const LifecycleTab: FC<LifecycleTabProps> = ({ config, updateConfig }) =>
           </div>
           <Select
             value={autoStopEnabled ? 'no' : config.restartPolicy}
+            disabled={!isAdmin}
             onValueChange={(value) => {
               if (autoStopEnabled && value !== 'no') {
                 return;
@@ -351,6 +354,7 @@ export const LifecycleTab: FC<LifecycleTabProps> = ({ config, updateConfig }) =>
                 min={1}
                 max={10}
                 value={config.restartMaxRetries ?? ''}
+                disabled={!isAdmin}
                 onChange={(e) =>
                   updateConfig(
                     'restartMaxRetries',

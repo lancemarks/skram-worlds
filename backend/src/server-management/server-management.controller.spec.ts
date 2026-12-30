@@ -3,6 +3,7 @@ import { InstanceSettingsService } from 'src/settings/instance-settings.service'
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ServerManagementController } from './server-management.controller';
 import { ServerManagementService } from './server-management.service';
+import { BedrockWorldsService } from './bedrock-worlds.service';
 import { DockerComposeService } from '../docker-compose/docker-compose.service';
 import { SettingsService } from '../users/services/settings.service';
 import { ProxyService } from '../proxy/proxy.service';
@@ -30,6 +31,7 @@ describe('ServerManagementController', () => {
   let accessControlService: jest.Mocked<AccessControlService>;
   let auditLogService: { record: jest.Mock };
   let velocity: { syncConfig: jest.Mock };
+  let bedrockWorlds: { list: jest.Mock; readRules: jest.Mock };
   let proxyRouter: { syncRoutes: jest.Mock };
 
   const useEdge = (mode: 'mc-router' | 'velocity', baseDomain: string | null = 'mc.example.com') => {
@@ -101,6 +103,7 @@ describe('ServerManagementController', () => {
 
     const mockBedrockAddonsService = {
       clearAddonRuntimeState: jest.fn(),
+      applyToWorld: jest.fn(),
     };
 
     const mockUsersService = {
@@ -138,6 +141,7 @@ describe('ServerManagementController', () => {
         { provide: AuditLogService, useValue: auditLogService },
         { provide: VanillaTweaksService, useValue: vanillaTweaks },
         { provide: ServerStatusEventsService, useValue: { changes: () => statusChanges.asObservable() } },
+        { provide: BedrockWorldsService, useValue: (bedrockWorlds = { list: jest.fn(), readRules: jest.fn() }) },
       ],
     }).compile();
 
@@ -487,6 +491,43 @@ describe('ServerManagementController', () => {
       );
     });
 
+    it('should reject edition, server type, port and restart changes from a server-scoped user', async () => {
+      dockerComposeService.getServerConfig.mockResolvedValue({ ...persistedConfig, port: '19132', restartPolicy: 'on-failure', restartMaxRetries: 3 } as any);
+
+      for (const change of [{ edition: 'BEDROCK' }, { serverType: 'PAPER' }, { port: '19133' }, { restartPolicy: 'always' }, { restartMaxRetries: 9 }, { restartMaxRetries: null }]) {
+        await expect(controller.updateServer(mockReq, 'victim', change as any)).rejects.toThrow(`Only admins can change these settings: ${Object.keys(change)[0]}`);
+      }
+      expect(dockerComposeService.updateServerConfig).not.toHaveBeenCalled();
+    });
+
+    it('should not treat the defaults the form fills in as a change', async () => {
+      await controller.updateServer(mockReq, 'victim', { edition: 'JAVA', serverType: 'VANILLA', restartPolicy: 'no' } as any);
+      expect(dockerComposeService.updateServerConfig).toHaveBeenCalledTimes(1);
+    });
+
+    it('should reject backup and auto-stop changes from a server-scoped user', async () => {
+      for (const change of [{ enableBackup: true }, { backupMethod: 'restic' }, { resticRepository: 's3:evil.example.com/bucket' }, { resticPassword: 'x' }, { enableAutoStop: true }]) {
+        await expect(controller.updateServer(mockReq, 'victim', change as any)).rejects.toThrow(`Only admins can change these settings: ${Object.keys(change)[0]}`);
+      }
+      expect(dockerComposeService.updateServerConfig).not.toHaveBeenCalled();
+    });
+
+    it('should treat an unset switch as off and an unset backup method as tar', async () => {
+      await controller.updateServer(mockReq, 'victim', { enableBackup: false, enableAutoStop: false, backupMethod: 'tar', resticRepository: '', resticPassword: '' } as any);
+      expect(dockerComposeService.updateServerConfig).toHaveBeenCalledTimes(1);
+    });
+
+    // The page shows "no restart" for an auto-stop server, whatever an older config stored.
+    it('should take the form of a server that already has auto-stop on', async () => {
+      const stored = { ...persistedConfig, enableAutoStop: true, enableBackup: true, backupMethod: 'restic', resticRepository: '/repo', resticPassword: 'secret', restartPolicy: 'unless-stopped' };
+      dockerComposeService.getServerConfig.mockResolvedValue(stored as any);
+
+      await controller.updateServer(mockReq, 'victim', { ...stored, restartPolicy: 'no' } as any);
+      await expect(controller.updateServer(mockReq, 'victim', { restartPolicy: 'always' } as any)).rejects.toThrow(/restartPolicy/);
+      await expect(controller.updateServer(mockReq, 'victim', { enableAutoStop: false, restartPolicy: 'no' } as any)).rejects.toThrow(/enableAutoStop/);
+      expect(dockerComposeService.updateServerConfig).toHaveBeenCalledTimes(1);
+    });
+
     it('should reject a compose snippet change from a server-scoped user', async () => {
       await expect(
         controller.updateServer(mockReq, 'victim', { composeSnippets: [{ target: 'mc', yaml: 'privileged: true' }] } as any),
@@ -801,6 +842,69 @@ describe('ServerManagementController', () => {
       expect(proxyRouter.syncRoutes).not.toHaveBeenCalled();
     });
   });
+  describe('Bedrock worlds', () => {
+    const mockReq = { user: { userId: 1 } };
+    const select = (worldLevelName: string, extra: Record<string, unknown> = {}) => controller.selectServerWorld(mockReq, 'kid', { worldSource: '', worldLevelName, ...extra } as any);
+
+    beforeEach(() => {
+      dockerComposeService.getServerConfig.mockResolvedValue({ id: 'kid', edition: 'BEDROCK', worldLevelName: 'castle' } as any);
+      dockerComposeService.updateServerConfig.mockResolvedValue({ id: 'kid' } as any);
+      serverService.getServerStatus.mockResolvedValue('running');
+      serverService.restartServer.mockResolvedValue(true);
+      bedrockWorlds.list.mockResolvedValue([{ name: 'island', levelName: 'island', selected: false }]);
+      bedrockWorlds.readRules.mockResolvedValue({});
+      (controller as any).usersService.getRequestUser.mockResolvedValue({ id: 7, username: 'kid' });
+    });
+
+    it('lists the folders of the live worlds directory, never the Java sources', async () => {
+      expect(await controller.getServerWorlds(mockReq, 'kid')).toEqual([{ name: 'island', levelName: 'island', selected: false }]);
+      expect(serverService.listAvailableWorlds).not.toHaveBeenCalled();
+    });
+
+    it('makes a listed world live, restarts a running server and records it', async () => {
+      expect(await select('island')).toEqual({ success: true, restarted: true, config: { id: 'kid' } });
+      expect(dockerComposeService.updateServerConfig).toHaveBeenCalledWith('kid', { worldSource: '', worldScope: 'local', worldLevelName: 'island', forceWorldCopy: false }, false);
+      expect(serverService.restartServer).toHaveBeenCalledWith('kid');
+      expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'select_world', serverId: 'kid', actorUsername: 'kid' }));
+    });
+
+    it('brings the rules the world was saved with', async () => {
+      bedrockWorlds.readRules.mockResolvedValue({ gameMode: 'creative', difficulty: 'easy', allowCheats: true });
+      await select('island');
+      expect(dockerComposeService.updateServerConfig).toHaveBeenCalledWith('kid', expect.objectContaining({ worldLevelName: 'island', gameMode: 'creative', difficulty: 'easy', allowCheats: true }), false);
+    });
+
+    it('leaves the rules alone when the live world is picked again', async () => {
+      bedrockWorlds.list.mockResolvedValue([{ name: 'island', levelName: 'island', selected: true }]);
+      await select('island');
+      expect(bedrockWorlds.readRules).not.toHaveBeenCalled();
+    });
+
+    it('does not restart a stopped server, or when asked not to', async () => {
+      serverService.getServerStatus.mockResolvedValueOnce('stopped');
+      expect(await select('island')).toMatchObject({ restarted: false });
+      expect(await select('island', { restartIfRunning: false })).toMatchObject({ restarted: false });
+      expect(serverService.restartServer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a name that is not in the list', 'ghost', ''],
+      ['a name that only matches after trimming', ' island ', ''],
+      ['a world source', 'island', 'other.zip'],
+    ])('refuses %s', async (_case, worldLevelName, worldSource) => {
+      await expect(select(worldLevelName, { worldSource })).rejects.toThrow(BadRequestException);
+      expect(dockerComposeService.updateServerConfig).not.toHaveBeenCalled();
+    });
+
+    it('requires access to the server', async () => {
+      accessControlService.assertServerAccess.mockImplementation(() => {
+        throw new ForbiddenException();
+      });
+      await expect(select('island')).rejects.toThrow(ForbiddenException);
+      await expect(controller.getServerWorlds(mockReq, 'kid')).rejects.toThrow(ForbiddenException);
+    });
+  });
+
   describe('selectServerWorld', () => {
     const mockReq = { user: { userId: 1 } };
 
@@ -1164,9 +1268,9 @@ describe('ServerManagementController', () => {
         dockerComposeService.updateServerConfig.mockResolvedValue(current as any);
 
         // A non-admin whole-form save: the hidden membership comes back as it was stored.
-        await controller.updateServer(req, 'a', { serverType: 'FABRIC', velocityEnabled: true, velocityFallbackOrder: 1 } as any);
+        await controller.updateServer(req, 'a', { minecraftVersion: '1.18.2', velocityEnabled: true, velocityFallbackOrder: 1 } as any);
 
-        expect(dockerComposeService.updateServerConfig).toHaveBeenCalledWith('a', expect.objectContaining({ serverType: 'FABRIC', velocityEnabled: false, velocityFallbackOrder: null }), true);
+        expect(dockerComposeService.updateServerConfig).toHaveBeenCalledWith('a', expect.objectContaining({ minecraftVersion: '1.18.2', velocityEnabled: false, velocityFallbackOrder: null }), true);
       });
 
       it('rejects hostnames that could not be routed', async () => {
@@ -1278,11 +1382,9 @@ describe('ServerManagementController', () => {
       });
     });
 
-    it('lists and selects worlds for Java servers only', async () => {
+    it('lists and selects worlds for Java servers', async () => {
       dockerComposeService.getServerConfig.mockResolvedValueOnce(null);
       await expect(controller.getServerWorlds(req, 'a')).rejects.toThrow(NotFoundException);
-      dockerComposeService.getServerConfig.mockResolvedValueOnce({ edition: 'BEDROCK' } as any);
-      await expect(controller.getServerWorlds(req, 'a')).rejects.toThrow(BadRequestException);
       dockerComposeService.getServerConfig.mockResolvedValueOnce({ worldSource: 'w', worldLevelName: 'l' } as any);
       serverService.listAvailableWorlds.mockResolvedValue(['w'] as any);
       expect(await controller.getServerWorlds(req, 'a')).toEqual(['w']);
@@ -1290,8 +1392,6 @@ describe('ServerManagementController', () => {
 
       dockerComposeService.getServerConfig.mockResolvedValueOnce(null);
       await expect(controller.selectServerWorld(req, 'a', { worldLevelName: 'x' } as any)).rejects.toThrow(NotFoundException);
-      dockerComposeService.getServerConfig.mockResolvedValueOnce({ edition: 'BEDROCK' } as any);
-      await expect(controller.selectServerWorld(req, 'a', { worldLevelName: 'x' } as any)).rejects.toThrow(/Java Edition/);
       dockerComposeService.getServerConfig.mockResolvedValue({ edition: 'JAVA' } as any);
       await expect(controller.selectServerWorld(req, 'a', { worldLevelName: '  ' } as any)).rejects.toThrow('worldLevelName is required');
 

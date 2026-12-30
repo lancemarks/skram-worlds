@@ -17,7 +17,9 @@ import {
   Bug,
   Globe,
   ArrowLeft,
+  GitFork,
 } from 'lucide-react';
+import { branding } from '@/lib/branding';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { useUIStore, useServerNavStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -118,21 +120,24 @@ export function Sidebar() {
     {
       label: t('documentation'),
       icon: BookOpen,
-      href: 'https://minepanel.ketbome.com',
+      href: branding.links.documentation,
       hoverClass: 'hover:text-[var(--mc-emerald)]',
     },
     {
       label: t('github'),
       icon: GithubIcon,
-      href: 'https://github.com/Ketbome/minepanel',
+      href: branding.links.source,
       hoverClass: 'hover:text-gray-100',
     },
     {
       label: t('reportBug'),
       icon: Bug,
-      href: 'https://github.com/Ketbome/minepanel/issues/new/choose',
+      href: branding.links.issues,
       hoverClass: 'hover:text-amber-400',
     },
+    ...(branding.links.basedOn
+      ? [{ ...branding.links.basedOn, icon: GitFork, hoverClass: 'hover:text-gray-100' }]
+      : []),
   ];
 
   if (!isHydrated) {
@@ -185,14 +190,14 @@ export function Sidebar() {
               )}
             >
               <Image
-                src="/images/minepanel-logo.svg"
-                alt="Minepanel Logo"
+                src={branding.logo}
+                alt={`${branding.name} Logo`}
                 width={32}
                 height={32}
                 className="object-contain shrink-0"
               />
               <h2 className="font-minecraft text-lg text-gray-100 whitespace-nowrap">
-                {t('minecraftPanel')}
+                {branding.sidebarTitle ?? t('minecraftPanel')}
               </h2>
             </div>
           )}

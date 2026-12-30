@@ -23,6 +23,9 @@ export const MAX_SESSIONS_PER_USER = 5;
 // is replaced instead of blocking its owner at the limit.
 const STALE_MS = 15 * 60 * 1000;
 
+// Chunks of this kind need access to the server only, not file rights.
+export const WORLD_UPLOAD_KIND = 'bedrock-world';
+
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export interface UploadSession {
@@ -124,6 +127,12 @@ export class UploadSessionsService implements OnModuleDestroy {
   async getOffset(userId: number, serverId: string, id: string): Promise<{ offset: number }> {
     await this.load(userId, serverId, id);
     return { offset: await this.currentOffset(id) };
+  }
+
+  // Undefined for the file manager's sessions, and for any this user does not hold here.
+  async kindOf(userId: number, serverId: string, id: string): Promise<string | undefined> {
+    const session = await this.load(userId, serverId, id).catch(() => undefined);
+    return session?.kind;
   }
 
   // The offset makes a retried chunk harmless: anything but the current end of the file

@@ -27,11 +27,24 @@ flowchart LR
     D --> P["World being played"]
 ```
 
-::: warning Java Edition only
-World switching uses `WORLD`, `LEVEL` and `FORCE_WORLD_COPY` from
-`itzg/docker-minecraft-server`, which Bedrock does not support. Bedrock servers have
-no Worlds tab; put the world in `mc-data/worlds/` yourself.
+::: tip Bedrock works differently
+Everything below the Bedrock section is about Java. See [Bedrock worlds](#bedrock-worlds).
 :::
+
+## Bedrock worlds
+
+A Bedrock server's worlds are the folders in `mc-data/worlds/`. The **Worlds** tab lists them
+and marks the one being played.
+
+- **Add a world** takes a `.mcworld` or `.zip` of up to 512 MB, with `level.dat` at the top of
+  the archive or one folder down. It becomes a new folder, named after the world; a taken name
+  gets `(2)`, `(3)`… Nothing is overwritten.
+- **Play this world** makes it the live one (`LEVEL_NAME`). A running server restarts after a
+  confirmation.
+
+Anyone with access to the server can add a world; no file permission is needed. No single file
+inside the archive may be larger than 64 MB. There is no library, level name field or force copy on
+Bedrock.
 
 ## The two libraries
 

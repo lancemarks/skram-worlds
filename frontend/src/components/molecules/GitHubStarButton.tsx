@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { branding } from "@/lib/branding";
 import { LINK_GITHUB } from "@/lib/providers/constants";
 
 interface GitHubStarsResponse {
@@ -20,6 +21,7 @@ export function GitHubStarButton({ label }: GitHubStarButtonProps) {
   });
 
   useEffect(() => {
+    if (!branding.starCounter) return;
     const controller = new AbortController();
 
     fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/github-stars`, {
@@ -37,6 +39,8 @@ export function GitHubStarButton({ label }: GitHubStarButtonProps) {
 
     return () => controller.abort();
   }, []);
+
+  if (!branding.starCounter) return null;
 
   return (
     <a

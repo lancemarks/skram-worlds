@@ -69,8 +69,8 @@ curl -H "Authorization: Bearer mp_..." https://panel.example.com/api/servers
   or server from the user removes it from their tokens at once; an inactive user, a user who lost
   `useApiTokens`, an expired or a revoked token gets `401`. A password reset deletes the user's tokens.
 - An admin's token without `admin` acts as a regular user with the token's permissions.
-- Tokens get `403` on routes that manage credentials or accounts, even with `admin`: `auth/*`,
-  `api-tokens/*`, every `users/*` write, `PATCH /settings/integrations`, achievements and end runs.
+- Tokens get `403` on routes that manage credentials or accounts, even with `admin`: `auth/*`
+  (except `GET /auth/me`, which answers with the token's own role and access), `api-tokens/*`, every `users/*` write, `PATCH /settings/integrations`, achievements and end runs.
 - Audit entries made with a token show the token's user.
 
 AI agents use the same tokens through the [MCP endpoint](/mcp).
@@ -258,8 +258,26 @@ resource checks before Minecraft is ready to answer its Java or Bedrock status q
 window `gameReachable` is `false` and the API leaves those fields `null` instead of turning an
 unavailable player count into zero. `playersMax` falls back to `maxPlayers` from `server.json`.
 
-Modpack files uploaded for a server (`.zip` for CurseForge, `.mrpack` for Modrinth). They are stored
-in `servers/<id>/modpacks/` and mounted read-only at `/modpacks`:
+Bedrock servers (a world is a folder of `mc-data/worlds` holding a `level.dat`):
+
+- `GET /servers/:id/worlds` — `[{ name, levelName, displayName?, selected }]`. `name` and
+  `levelName` are the folder name, `displayName` comes from `levelname.txt`, `selected` marks
+  the live world.
+- `PUT /servers/:id/worlds/select` — body `{ worldSource: "", worldLevelName, restartIfRunning? }`.
+  `worldLevelName` must be a listed `name` (`400` otherwise). A running server restarts unless
+  `restartIfRunning` is `false`. Game mode, difficulty and cheats are set to what the world's
+  `level.dat` holds, unless it is the live world already. Returns `{ success, restarted, config }`.
+- `POST /servers/:id/worlds/uploads` — `{ name, size }` for a `.mcworld` or `.zip` of up to
+  512 MB; needs access to the server only, no file permission, and so does the complete route below.
+  Returns `{ id, offset }`. Send the chunks to `/files/:id/uploads/:uploadId`, as for any chunked
+  upload; for a world session those three routes need access to the server only too. No single
+  file in the archive may unpack to more than 64 MB, nor all of them to more than 2 GB (`413`).
+- `POST /servers/:id/worlds/uploads/:uploadId/complete` — unpacks the archive into a new world
+  folder and returns it. `level.dat` may sit at the archive root or one folder down. The folder is
+  named from `levelname.txt`, else the file name, with `(2)`, `(3)`… when taken; nothing is
+  overwritten. It does not become live until selected.
+
+Java servers:
 
 - `GET /servers/:id/worlds` — worlds available to this server, from its own library
   and the shared one (Java only)
@@ -268,6 +286,10 @@ in `servers/<id>/modpacks/` and mounted read-only at `/modpacks`:
   An empty `worldSource` clears the selection: `WORLD` stops being generated, the server boots
   its own world at `LEVEL`, and `forceWorldCopy` is reset. Already-copied world data on disk is
   left untouched
+
+Modpack files uploaded for a server (`.zip` for CurseForge, `.mrpack` for Modrinth). They are stored
+in `servers/<id>/modpacks/` and mounted read-only at `/modpacks`:
+
 - `GET /servers/:id/modpacks`
 - `POST /servers/:id/modpacks` — multipart `file`
 - `POST /servers/:id/modpacks/uploads` — body `{ name, size }`; opens a chunked upload (the

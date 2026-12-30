@@ -5,10 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { isAxiosError } from "axios";
 import type { LucideIcon } from "lucide-react";
-import { Archive, Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Moon, Play, Plus, RotateCw, Search, Server, Sparkles, Square, Sun } from "lucide-react";
+import { Archive, Box, CornerDownLeft, FolderOpen, Globe, Home, Layers, Play, Plus, RotateCw, Search, Server, Sparkles, Square } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { settingsLinks } from "@/lib/settings-links";
+import { themeActions } from "@/lib/themes";
 import { usePaletteStore } from "@/lib/store/palette-store";
 import { useSeasonStore } from "@/lib/store/season-store";
 import { useServerNavStore } from "@/lib/store/server-nav-store";
@@ -253,8 +254,8 @@ export const CommandPalette: FC = () => {
     const quick = t("paletteActions");
     if (user?.role === "ADMIN" || user?.access.permissions.accessAllServers)
       list.push({ value: "create-server", label: t("createServer"), icon: Plus, group: quick, keywords: "new nuevo crear create", run: go("/dashboard/servers?new=1") });
-    const light = resolvedTheme === "light";
-    list.push({ value: "theme", label: t(light ? "themeSwitchToDark" : "themeSwitchToLight"), icon: light ? Moon : Sun, group: quick, keywords: "theme tema dark light oscuro claro", run: () => setTheme(light ? "dark" : "light") });
+    for (const { name, icon, label } of themeActions(t, resolvedTheme))
+      list.push({ value: `theme-${name}`, label, icon, group: quick, keywords: "theme tema dark light oscuro claro", run: () => setTheme(name) });
     if (season)
       list.push({ value: "season", label: t(seasonOn ? "paletteSeasonOff" : "paletteSeasonOn"), icon: Sparkles, group: quick, keywords: "season temporada theme tema", run: toggleSeason });
     for (const lang of languageOptions)

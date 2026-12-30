@@ -704,7 +704,7 @@ function Dashboard() {
 
                     <Link
                       href={`/dashboard/servers/${server.id}`}
-                      aria-label={`${t('configure')} ${server.id}`}
+                      aria-label={`${t('configure')} ${server.displayName}`}
                       className="absolute inset-0 z-10 focus:outline-none"
                     />
 
@@ -716,7 +716,7 @@ function Dashboard() {
                             className="text-gray-100 font-minecraft text-sm leading-tight group-hover:text-emerald-400 transition-colors truncate"
                             title={server.id}
                           >
-                            {server.id}
+                            {server.displayName}
                           </p>
                           <p className="text-gray-400 text-xs truncate">{server.description}</p>
                         </div>

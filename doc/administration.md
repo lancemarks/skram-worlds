@@ -204,6 +204,8 @@ tokens immediately; turning it back on restores the ones that were not revoked o
 
 Operating an assigned server does not include changing how its container is built. Only `ADMIN` can modify:
 
+- Edition, server type, game port and restart policy of an existing server
+- Auto-Stop, and on backups: turning them on or off, the backup method and the restic repository and password
 - Docker volumes and the custom backup host directory
 - Docker image and Docker labels
 - [Custom compose snippets](/networking#custom-compose-snippets)
@@ -261,7 +263,7 @@ Minepanel does not trust permissions edited in the browser.
 Changing local browser state does not grant real access if the backend denies the request.
 
 Files inside `mc-data` are written by the game container, so plugins or mods can plant symbolic
-links there. The file browser, Bedrock add-on sync, player lists, the Players tab, the activity log and the legacy world migration
+links there. The file browser, Bedrock add-on sync, player lists, the Players tab, the activity log, Bedrock worlds and the legacy world migration
 follow a link only when it resolves inside the same `mc-data`; anything pointing elsewhere is
 rejected. Deleting or renaming a link acts on the link itself.
 

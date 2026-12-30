@@ -150,7 +150,7 @@ Command output appears in server logs, not as a direct response. Check the Logs 
 
 ### World Sources (Folders/ZIP/TAR)
 
-Minepanel includes world source management in the **Worlds** tab for Java servers. It uses `WORLD`, `LEVEL`, and `FORCE_WORLD_COPY` from `itzg/docker-minecraft-server`.
+Minepanel includes world source management in the **Worlds** tab for Java servers (Bedrock has its own [world list](/worlds#bedrock-worlds)). It uses `WORLD`, `LEVEL`, and `FORCE_WORLD_COPY` from `itzg/docker-minecraft-server`.
 
 ![Worlds tab: local and World Library sources, level name and force world copy](/img/server-worlds.webp)
 

@@ -33,6 +33,7 @@ import { useLanguage } from '@/lib/hooks/useLanguage';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { GitHubStarButton } from '@/components/molecules/GitHubStarButton';
 import { ConnectionErrorDialog } from '@/components/ui/connection-error-dialog';
+import { branding } from '@/lib/branding';
 import { LINK, LINK_DOCUMENTATION, LINK_GITHUB } from '@/lib/providers/constants';
 import { SeasonBackdrop, SeasonLogin, SeasonToggle } from '@/components/organisms/season';
 
@@ -344,15 +345,15 @@ function HomeContent() {
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-8">
             <Link href="/" className="group flex items-center gap-3 font-bold">
               <Image
-                  src="/images/minepanel-logo.svg"
-                  alt="Minepanel Logo"
+                  src={branding.logo}
+                  alt={`${branding.name} Logo`}
                   width={40}
                   height={40}
                   className="rounded"
                   priority
                 />
               <span className="hidden font-minecraft text-xl text-emerald-400 sm:inline">
-                Minepanel
+                {branding.name}
               </span>
             </Link>
             <div className="flex items-center gap-3">
@@ -709,7 +710,7 @@ function HomeContent() {
         <footer className="relative z-10 bg-[var(--mc-stone)]/95 py-4 backdrop-blur-md" style={{ borderTop: "3px solid var(--mc-frame)" }}>
           <div className="container mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center md:flex-row md:text-left">
             <p className="text-sm text-gray-300">
-              &copy; {new Date().getFullYear()} Minepanel. {t('allRightsReserved')}
+              &copy; {new Date().getFullYear()} {branding.name}. {t('allRightsReserved')}
             </p>
             <div className="flex space-x-4 text-gray-300">
               <Link href={LINK} className="transition-colors hover:text-emerald-400">

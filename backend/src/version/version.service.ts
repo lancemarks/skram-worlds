@@ -65,6 +65,9 @@ const WHATS_CHANGED = /what'?s changed/i;
 // lifts these above the changelog, where they are seen before updating.
 const ACTION_HEADING = /breaking changes|manual steps?|action required|upgrade notes/i;
 
+// A fork's build (1.2.3-name.4) already includes the release it names, unlike a prerelease.
+const FORK_SUFFIX = /-(?!(?:alpha|beta|rc|pre|preview|canary|next|dev)\.)[a-z]+\.\d+$/i;
+
 @Injectable()
 export class VersionService {
   private readonly logger = new Logger(VersionService.name);
@@ -279,7 +282,7 @@ export class VersionService {
    */
   private compare(left: string, right: string): number {
     const split = (value: string) => {
-      const [numbers, suffix] = value.split('-', 2);
+      const [numbers, suffix] = value.replace(FORK_SUFFIX, '').split('-', 2);
       return {
         parts: numbers.split('.').map((part) => Number.parseInt(part, 10) || 0),
         suffix: suffix ?? '',

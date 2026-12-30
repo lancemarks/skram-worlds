@@ -40,6 +40,7 @@ describe('FilesController', () => {
       append: jest.fn().mockResolvedValue({ offset: 10 }),
       complete: jest.fn().mockResolvedValue({ path: 'dir/big.zip' }),
       abort: jest.fn().mockResolvedValue(undefined),
+      kindOf: jest.fn().mockResolvedValue(undefined),
     };
     controller = new FilesController(filesService as any, uploadSessions as any, usersService as any, accessControl as any);
     res = Object.assign(new EventEmitter(), { destroy: jest.fn(), writableFinished: false, setHeader: jest.fn(), status: jest.fn().mockReturnThis(), send: jest.fn(), headersSent: false });

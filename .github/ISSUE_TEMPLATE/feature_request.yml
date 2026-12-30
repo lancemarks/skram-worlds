@@ -6,7 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting an improvement! Check the [roadmap](https://minepanel.ketbome.com/roadmap) first.
+        Skram Worlds is a fork of Minepanel. Suggest anything a stock Minepanel user would want
+        [to Minepanel](https://github.com/Ketbome/minepanel/issues). Check its
+        [roadmap](https://minepanel.ketbome.com/roadmap) first.
 
   - type: textarea
     id: description

@@ -54,6 +54,7 @@ describe('AuthService', () => {
       createInitialAdmin: jest.fn(),
       getUserById: jest.fn(),
       getRequiredUserById: jest.fn(),
+      getRequestUser: jest.fn(),
       buildUserAccessState: jest.fn(),
       createInvitation: jest.fn(),
       getActiveInvitations: jest.fn(),
@@ -326,13 +327,13 @@ describe('AuthService', () => {
 
   describe('getSessionUser', () => {
     it('should return role and effective access for the current user', async () => {
-      usersService.getRequiredUserById.mockResolvedValue(mockUser as any);
+      usersService.getRequestUser.mockResolvedValue(mockUser as any);
       usersService.buildUserAccessState.mockReturnValue({
         permissions: { accessAllServers: false },
         serverAccess: ['alpha'],
       } as any);
 
-      const result = await service.getSessionUser(1);
+      const result = await service.getSessionUser({ userId: 1 } as any);
 
       expect(result).toEqual({
         userId: 1,
@@ -343,6 +344,30 @@ describe('AuthService', () => {
           serverAccess: ['alpha'],
         },
       });
+    });
+  });
+
+  // The real narrowing and access state: a stub could not show that a token is narrowed.
+  describe('getSessionUser with an API token', () => {
+    const storedAdmin = { id: 1, username: 'owner', role: 'ADMIN', isActive: true, permissions: null, serverAccess: null };
+
+    beforeEach(() => {
+      const real = new (UsersService as any)({ findOne: jest.fn(async () => storedAdmin) }) as UsersService;
+      usersService.getRequestUser.mockImplementation((payload) => real.getRequestUser(payload));
+      usersService.buildUserAccessState.mockImplementation((user) => real.buildUserAccessState(user));
+    });
+
+    it("answers with the token's narrowed identity, never the stored owner", async () => {
+      const apiToken = { id: 1, admin: false, readOnly: true, permissions: { useServerFiles: true } as any, serverAccess: ['kid'] };
+      const me = await service.getSessionUser({ userId: 1, username: 'owner', role: 'ADMIN', apiToken });
+
+      expect(me).toMatchObject({ userId: 1, username: 'owner', role: 'USER', access: { serverAccess: ['kid'] } });
+      expect(me.access.permissions).toMatchObject({ useServerFiles: true, manageUsers: false, useApiTokens: false });
+    });
+
+    it('reports ADMIN only for an admin token of an admin', async () => {
+      const apiToken = { id: 1, admin: true, readOnly: false, permissions: {} as any, serverAccess: [] };
+      expect(await service.getSessionUser({ userId: 1, username: 'owner', role: 'ADMIN', apiToken })).toMatchObject({ role: 'ADMIN' });
     });
   });
 

@@ -1,11 +1,13 @@
 name: Question
-description: Ask a question about Minepanel
+description: Ask a question about Skram Worlds
 title: "[Question]: "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
+        Ask questions about stock Minepanel in [its discussions](https://github.com/Ketbome/minepanel/discussions).
+
         Before asking, please check:
         - [Documentation](https://minepanel.ketbome.com)
         - [FAQ](https://minepanel.ketbome.com/faq)

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Bell, Globe, Loader2, Monitor, Moon, Save, ShieldCheck, Sun, SunMoon } from 'lucide-react';
+import { Bell, Globe, Loader2, Save, ShieldCheck, SunMoon } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { LanguageSelector } from '@/components/ui/language-selector';
 import { useLanguage } from '@/lib/hooks/useLanguage';
+import { branding } from '@/lib/branding';
+import { themePreferences } from '@/lib/themes';
 import { mcToast } from '@/lib/utils/minecraft-toast';
 import { cn } from '@/lib/utils';
 import { getSettings, updateSettings } from '@/services/settings/settings.service';
@@ -95,18 +97,14 @@ export default function PreferencesSettingsPage() {
             </div>
             <div>
               <CardTitle className="text-gray-100 font-minecraft">{t('themeTitle')}</CardTitle>
-              <CardDescription className="text-gray-400">{t('themeDesc')}</CardDescription>
+              <CardDescription className="text-gray-400">{branding.themes.description ?? t('themeDesc')}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           {/* Applies at once and is kept per browser, like the season switch */}
           <div role="radiogroup" aria-label={t('themeTitle')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {([
-              ['dark', Moon, 'themeDark'],
-              ['light', Sun, 'themeLight'],
-              ['system', Monitor, 'themeSystem'],
-            ] as const).map(([value, Icon, label]) => {
+            {themePreferences(t).map(({ name: value, icon: Icon, label }) => {
               const active = mounted && theme === value;
               return (
                 <button
@@ -120,8 +118,8 @@ export default function PreferencesSettingsPage() {
                     active ? 'border-[var(--mc-frame)] bg-emerald-600/25 text-emerald-300' : 'border-gray-700/60 text-gray-300 hover:bg-black/30',
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {t(label)}
+                  <Icon data-palette={value} className="h-4 w-4 shrink-0" />
+                  {label}
                 </button>
               );
             })}

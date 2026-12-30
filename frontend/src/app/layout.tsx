@@ -5,9 +5,12 @@ import { Archivo, Archivo_Black, JetBrains_Mono } from 'next/font/google';
 import { PublicEnvScript } from '@/components/PublicEnvScript';
 import { SeasonLayer } from '@/components/organisms/season';
 import { Toaster } from '@/components/ui/sonner';
+import { branding } from '@/lib/branding';
 import { LanguageProvider } from '@/lib/hooks/useLanguage';
 import { MotionProvider } from '@/lib/providers/motion-provider';
+import { themeProviderProps } from '@/lib/themes';
 import './globals.css';
+import './skram-worlds.css';
 
 const archivo = Archivo({
   subsets: ['latin', 'latin-ext'],
@@ -30,10 +33,10 @@ const archivoBlack = Archivo_Black({
 });
 
 export const metadata: Metadata = {
-  title: 'Minepanel',
+  title: branding.name,
   description: 'Minecraft Server Management Panel',
   icons: {
-    icon: '/favicon.ico',
+    icon: branding.favicon.endsWith('.svg') ? { url: branding.favicon, type: 'image/svg+xml', sizes: 'any' } : branding.favicon,
   },
 };
 
@@ -47,8 +50,8 @@ export default function RootLayout({ children }: { readonly children: React.Reac
         <PublicEnvScript />
       </head>
       <body>
-        {/* Dark is the panel's own look and the default; `:root` holds it, `.light` overrides it. */}
-        <ThemeProvider attribute="class" defaultTheme="dark" storageKey="minepanel-theme" disableTransitionOnChange>
+        {/* Dark is the panel's own look; `:root` holds it, `.light` overrides it. */}
+        <ThemeProvider attribute="class" storageKey="minepanel-theme" disableTransitionOnChange {...themeProviderProps}>
           <MotionProvider>
             <LanguageProvider>
               {children}

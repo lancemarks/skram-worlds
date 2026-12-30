@@ -168,7 +168,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
               id="enableBackup"
               checked={config.enableBackup || false}
               onCheckedChange={(checked: boolean) => updateConfig('enableBackup', checked)}
-              disabled={running}
+              disabled={running || !isAdmin}
               className="data-[state=checked]:bg-emerald-500"
             />
           </div>
@@ -207,6 +207,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                   </div>
                   <Select
                     value={config.backupMethod || 'tar'}
+                    disabled={!isAdmin}
                     onValueChange={(value) =>
                       updateConfig('backupMethod', value as 'tar' | 'rsync' | 'restic' | 'rclone')
                     }
@@ -278,6 +279,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                       <Input
                         id="resticRepository"
                         value={config.resticRepository || ''}
+                        disabled={!isAdmin}
                         onChange={(e) => updateConfig('resticRepository', e.target.value)}
                         placeholder="s3:https://s3.amazonaws.com/my-bucket/minecraft"
                         className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
@@ -293,6 +295,7 @@ export const BackupsTab: FC<BackupsTabProps> = ({ config, updateConfig, backupRe
                         id="resticPassword"
                         type="password"
                         value={config.resticPassword || ''}
+                        disabled={!isAdmin}
                         onChange={(e) => updateConfig('resticPassword', e.target.value)}
                         className="bg-gray-800/70 text-gray-200 border-gray-700/50 focus:border-emerald-500/50 focus:ring-emerald-500/30"
                       />

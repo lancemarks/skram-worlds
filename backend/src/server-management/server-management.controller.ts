@@ -21,6 +21,7 @@ import { isVelocityBackend } from 'src/proxy/velocity-backend';
 import { ExecuteCommandDto } from './dto/execute-command.dto';
 import { CloneServerDto } from './dto/clone-server.dto';
 import { SelectWorldDto } from './dto/select-world.dto';
+import { BedrockWorldsService } from './bedrock-worlds.service';
 import { BedrockAddonsService } from 'src/bedrock-addons/bedrock-addons.service';
 import { UsersService } from 'src/users/services/users.service';
 import { AccessControlService } from 'src/users/services/access-control.service';
@@ -50,6 +51,17 @@ const TICK_COMMAND_KEYS = ['tickCommand', 'tickTpsPattern', 'tickMsptPattern'] a
 // Fields that reach the Docker host or decide which code runs inside the container.
 // Being assigned to a server is enough to operate it, but not to change these.
 const ADMIN_ONLY_CONFIG_FIELDS = [
+  'edition',
+  'serverType',
+  'port',
+  'restartPolicy',
+  'restartMaxRetries',
+  // Backups run a second container that can send the world anywhere; auto-stop turns the restart policy to "no" for good.
+  'enableBackup',
+  'backupMethod',
+  'resticRepository',
+  'resticPassword',
+  'enableAutoStop',
   'dockerVolumes',
   'backupHostDir',
   'dockerImage',
@@ -75,6 +87,16 @@ const ADMIN_ONLY_CONFIG_FIELDS = [
   'velocityEnabled',
   'velocityFallbackOrder',
 ] as const;
+
+// What an unset stored value means, so the form sending it back is not a change.
+const UNSET_CONFIG_DEFAULTS: Partial<Record<(typeof ADMIN_ONLY_CONFIG_FIELDS)[number], string>> = {
+  edition: 'JAVA',
+  serverType: 'VANILLA',
+  restartPolicy: 'no',
+  enableBackup: 'false',
+  backupMethod: 'tar',
+  enableAutoStop: 'false',
+};
 
 // Creation has no persisted config to compare against, so these are rejected
 // outright for non-admins. `envVars` is screened key by key in assertSafeEnvVars
@@ -238,6 +260,7 @@ export class ServerManagementController {
     private readonly auditLogService: AuditLogService,
     private readonly vanillaTweaks: VanillaTweaksService,
     private readonly statusEvents: ServerStatusEventsService,
+    private readonly bedrockWorlds: BedrockWorldsService,
   ) {}
 
   private async recordServerAudit(user: Users | null, action: string, serverId: string, summary: string, outcome: 'success' | 'error' = 'success', metadata?: Record<string, unknown>) {
@@ -303,7 +326,9 @@ export class ServerManagementController {
       if (incoming[field] === undefined) return false;
 
       const next = normalizeConfigValue(incoming[field]);
-      if (next === normalizeConfigValue(current[field])) return false;
+      if (next === normalizeConfigValue(current[field] ?? UNSET_CONFIG_DEFAULTS[field])) return false;
+      // The page shows "no restart" on an auto-stop server, and it is forced on save.
+      if (field === 'restartPolicy') return !(next === 'no' && current.enableAutoStop);
       // An unset membership and `false` are the same thing.
       if (field === 'velocityEnabled') return (incoming.velocityEnabled === true) !== (current.velocityEnabled === true);
       // The panel derives the java tag from the Minecraft version, so the version
@@ -902,8 +927,8 @@ export class ServerManagementController {
       throw new NotFoundException(`Server with ID "${id}" not found`);
     }
 
-    if ((config.edition ?? 'JAVA') !== 'JAVA') {
-      throw new BadRequestException('World source switching is only available for Java Edition servers');
+    if (config.edition === 'BEDROCK') {
+      return this.bedrockWorlds.list(id);
     }
 
     return this.managementService.listAvailableWorlds(id, config.worldSource, config.worldLevelName, config.worldScope ?? 'local');
@@ -915,14 +940,14 @@ export class ServerManagementController {
     @Param('id') id: string,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })) body: SelectWorldDto,
   ) {
-    await this.requireServerAccess(req, id);
+    const currentUser = await this.requireServerAccess(req, id);
     const config = await this.dockerComposeService.getServerConfig(id);
     if (!config) {
       throw new NotFoundException(`Server with ID "${id}" not found`);
     }
 
-    if ((config.edition ?? 'JAVA') !== 'JAVA') {
-      throw new BadRequestException('World source switching is only available for Java Edition servers');
+    if (config.edition === 'BEDROCK') {
+      return this.selectBedrockWorld(currentUser, id, body);
     }
 
     const worldLevelName = body.worldLevelName?.trim();
@@ -942,23 +967,44 @@ export class ServerManagementController {
       }
     }
 
-    const edge = await this.instanceSettings.getComposeEdge();
-
-    const nextConfig: Partial<ServerConfig> = {
+    return this.applyWorldSelection(id, body.restartIfRunning, {
       worldSource: requestedSource,
       worldScope: requestedSource ? selectedScope : 'local',
       worldLevelName,
       // FORCE_WORLD_COPY only means anything alongside a world source.
       forceWorldCopy: requestedSource ? body.forceWorldCopy === true : false,
       cfSetLevelFrom: '',
-    };
+    });
+  }
 
+  private async selectBedrockWorld(user: Users, id: string, body: SelectWorldDto) {
+    if (body.worldSource?.trim()) {
+      throw new BadRequestException('Bedrock worlds have no world source: send an empty worldSource');
+    }
+    // Not trimmed: this is a folder name, and it must match exactly.
+    const worlds = await this.bedrockWorlds.list(id);
+    const world = worlds.find(({ name }) => name === body.worldLevelName);
+    if (!world) {
+      throw new BadRequestException('This server has no world with that name');
+    }
+    // Picking the live world again keeps what was changed in the form since.
+    const rules = world.selected ? {} : await this.bedrockWorlds.readRules(id, world.name);
+    // Before the config is saved: a world opened without its add-ons can lose their blocks and entities.
+    await this.bedrockAddonsService.applyToWorld(id, world.name);
+
+    const result = await this.applyWorldSelection(id, body.restartIfRunning, { worldSource: '', worldScope: 'local', worldLevelName: body.worldLevelName, forceWorldCopy: false, ...rules });
+    await this.recordServerAudit(user, 'select_world', id, `Switched server ${id} to world "${body.worldLevelName}"`, 'success', { restarted: result.restarted });
+    return result;
+  }
+
+  private async applyWorldSelection(id: string, restartIfRunning: boolean | undefined, nextConfig: Partial<ServerConfig>) {
+    const edge = await this.instanceSettings.getComposeEdge();
     const updatedConfig = await this.dockerComposeService.updateServerConfig(id, nextConfig, edge);
     if (!updatedConfig) {
       throw new NotFoundException(`Server with ID "${id}" not found`);
     }
 
-    const shouldRestart = body.restartIfRunning !== false;
+    const shouldRestart = restartIfRunning !== false;
     let restarted = false;
     if (shouldRestart) {
       const status = await this.managementService.getServerStatus(id);

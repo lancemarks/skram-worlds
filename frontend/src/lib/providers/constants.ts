@@ -1,6 +1,8 @@
-export const LINK = "https://minepanel.ketbome.com";
+import { branding } from '../branding';
+
+export const LINK = branding.links.documentation;
 export const GITHUB_REPOSITORY = "Ketbome/minepanel";
-export const LINK_GITHUB = `https://github.com/${GITHUB_REPOSITORY}`;
+export const LINK_GITHUB = branding.links.source;
 export const LINK_DOCUMENTATION = `${LINK}/configuration.html`;
 export const LINK_LEARN_HOW_LAN = `${LINK}/networking.html#how-to-get-your-lan-ip`;
 export const LINK_MODS_PLUGINS = `${LINK}/mods-plugins.html`;

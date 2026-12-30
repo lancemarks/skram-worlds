@@ -2,7 +2,7 @@ import { Controller, Get, Post, Delete, Put, Param, Query, Body, Res, UseInterce
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { FilesService, FileItem, VELOCITY_FILES } from './files.service';
-import { UploadSessionsService } from './upload-sessions.service';
+import { UploadSessionsService, WORLD_UPLOAD_KIND } from './upload-sessions.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
 import * as fs from 'fs-extra';
 import * as path from 'path';
@@ -47,6 +47,15 @@ export class FilesController {
     }
 
     return this.accessControlService.isAdmin(user);
+  }
+
+  // World imports need server access only; any other session, an unknown id included, needs file rights.
+  private async assertChunkAccess(req, serverId: string, uploadId: string): Promise<void> {
+    if ((await this.uploadSessions.kindOf(req.user.userId, serverId, uploadId)) !== WORLD_UPLOAD_KIND) {
+      await this.assertFilesAccess(req, serverId, true);
+      return;
+    }
+    this.accessControlService.assertServerAccess(await this.usersService.getRequestUser(req.user), serverId);
   }
 
   @Get(':serverId/list')
@@ -237,7 +246,7 @@ export class FilesController {
 
   @Get(':serverId/uploads/:uploadId')
   async getUpload(@Request() req, @Param('serverId') serverId: string, @Param('uploadId') uploadId: string): Promise<{ offset: number }> {
-    await this.assertFilesAccess(req, serverId, true);
+    await this.assertChunkAccess(req, serverId, uploadId);
     return this.uploadSessions.getOffset(req.user.userId, serverId, uploadId);
   }
 
@@ -245,7 +254,7 @@ export class FilesController {
   // application/octet-stream chunk reaches here untouched.
   @Put(':serverId/uploads/:uploadId')
   async appendUpload(@Request() req, @Param('serverId') serverId: string, @Param('uploadId') uploadId: string, @Query('offset', ParseIntPipe) offset: number): Promise<{ offset: number }> {
-    await this.assertFilesAccess(req, serverId, true);
+    await this.assertChunkAccess(req, serverId, uploadId);
     const length = req.headers['content-length'];
     return this.uploadSessions.append(req.user.userId, serverId, uploadId, offset, req, length === undefined ? undefined : Number(length));
   }
@@ -259,7 +268,7 @@ export class FilesController {
 
   @Delete(':serverId/uploads/:uploadId')
   async abortUpload(@Request() req, @Param('serverId') serverId: string, @Param('uploadId') uploadId: string): Promise<{ success: boolean }> {
-    await this.assertFilesAccess(req, serverId, true);
+    await this.assertChunkAccess(req, serverId, uploadId);
     await this.uploadSessions.abort(req.user.userId, serverId, uploadId);
     return { success: true };
   }

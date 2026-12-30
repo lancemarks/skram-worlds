@@ -138,7 +138,7 @@ export const MCP_TOOLS: McpTool[] = [
   },
   {
     name: 'select_world',
-    description: 'Switch the world a server loads, from list_worlds. Applies on the next start.',
+    description: 'Switch the world a server loads, from list_worlds. Applies on the next start; a running Bedrock server restarts at once. Bedrock: send worldSource "" and the world name as worldLevelName.',
     input: z.object({ serverId, worldSource: z.string(), worldLevelName: z.string(), worldScope: z.enum(['local', 'global']).optional(), forceWorldCopy: z.boolean().optional() }),
     getOnly: false,
     destructive: true,

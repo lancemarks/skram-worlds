@@ -20,9 +20,10 @@ const VELOCITY_CONFIG = 'velocity.toml';
 const VELOCITY_SECRET = 'forwarding.secret';
 export const UPLOAD_SESSIONS_DIR = '.upload-sessions';
 
+export const WORLD_IMPORTS_DIR = '.world-imports';
 // Half-received uploads sit inside the tree "_root" shows, and they belong to whoever is
 // sending them, so the global browser keeps them from everyone but admins.
-const STAGING_DIRS = new Set([UPLOADS_DIR, UPLOAD_SESSIONS_DIR]);
+const STAGING_DIRS = new Set([UPLOADS_DIR, UPLOAD_SESSIONS_DIR, WORLD_IMPORTS_DIR]);
 
 // server.json and the generated compose file hold secrets (the CurseForge key, RCON and
 // restic passwords), so the global browser only shows them to admins.

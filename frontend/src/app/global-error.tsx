@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { branding } from '@/lib/branding';
 
 // Replaces the root layout, so it cannot use providers or global styles.
 export default function GlobalError({ error, reset }: { readonly error: Error & { digest?: string }; readonly reset: () => void }) {
@@ -24,10 +25,10 @@ export default function GlobalError({ error, reset }: { readonly error: Error & 
         }}
       >
         <div style={{ maxWidth: '32rem', textAlign: 'center' }}>
-          <h1 style={{ color: '#f87171', fontSize: '1.5rem', marginBottom: '0.5rem' }}>Minepanel could not load this page</h1>
+          <h1 style={{ color: '#f87171', fontSize: '1.5rem', marginBottom: '0.5rem' }}>{branding.name} could not load this page</h1>
           <p style={{ fontSize: '0.875rem', color: '#9ca3af', marginBottom: '1.5rem' }}>
-            Reloading usually fixes it. If it keeps happening, disable your browser&apos;s automatic page translation and report it at
-            github.com/Ketbome/minepanel/issues.
+            Reloading usually fixes it. If it keeps happening, disable your browser&apos;s automatic page translation and report it at{' '}
+            {branding.links.issues.replace('https://', '')}.
           </p>
           <button
             type="button"

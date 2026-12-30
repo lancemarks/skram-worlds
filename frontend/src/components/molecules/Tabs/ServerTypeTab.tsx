@@ -12,6 +12,7 @@ import { useLanguage } from '@/lib/hooks/useLanguage';
 import { useMinecraftVersions } from '@/lib/hooks/useMinecraftVersions';
 import { getSuggestedJavaImage } from '@/lib/utils/java-image';
 import { useCanChangeVersion } from '@/lib/hooks/useCanChangeVersion';
+import { useIsAdmin } from '@/lib/hooks/useIsAdmin';
 import {
   Select,
   SelectContent,
@@ -109,6 +110,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
   const [dockerImageMode, setDockerImageMode] = useState<'auto' | 'manual' | null>(null);
   const [customDockerImage, setCustomDockerImage] = useState(false);
   const canChangeVersion = useCanChangeVersion();
+  const isAdmin = useIsAdmin();
   const [serverTypeAccordion, setServerTypeAccordion] = useState<string | undefined>(
     OTHER_SERVER_TYPES.includes(config.serverType) ? 'others' : undefined,
   );
@@ -587,6 +589,7 @@ export const ServerTypeTab: FC<ServerTypeTabProps> = ({ config, updateConfig }) 
             <RadioGroup
               value={config.serverType}
               onValueChange={(value: ServerType) => handleServerTypeChange(value)}
+              disabled={!isAdmin}
               className="space-y-4"
             >
               <ServerTypeOption
