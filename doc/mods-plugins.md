@@ -781,7 +781,7 @@ Minepanel now includes an **Addons** tab for Bedrock servers with two sources:
 - **Manual upload** of `.mcaddon`, `.mcpack`, or `.zip`
 - **CurseForge import** using your configured API key
 
-Downloaded addon files are stored under `servers/<server-id>/addons/`. Installing an addon also puts its packs in `mc-data/behavior_packs/` and `mc-data/resource_packs/`, where they stay until the addon is deleted. The same version of a pack that is already there under any folder name (copied by hand) is used as it is: no second copy is made, and it is never deleted.
+Downloaded addon files are stored under `servers/<server-id>/addons/`. An addon is listed under the name Minecraft shows: when its manifest gives a key such as `pack.name`, the name comes from the pack's `texts/en_US.lang`. Installing an addon also puts its packs in `mc-data/behavior_packs/` and `mc-data/resource_packs/`, where they stay until the addon is deleted. The same version of a pack that is already there under any folder name (copied by hand) is used as it is: no second copy is made, and it is never deleted.
 
 Each world has its own addons. Which ones a world uses is what its own two files say:
 

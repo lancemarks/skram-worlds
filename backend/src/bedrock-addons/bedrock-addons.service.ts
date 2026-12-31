@@ -18,7 +18,7 @@ import { assertContained } from 'src/common/fs/contained-path';
 import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { SettingsService } from 'src/users/services/settings.service';
 import { ImportBedrockAddonDto } from './dto/import-bedrock-addon.dto';
-import { addPackFolder, asLists, findPacks, isFolderName, listWorlds, PACK_KINDS, readLevelName, readWorldLists, removePackFolder, writeWorldLists } from './pack-files';
+import { addPackFolder, asLists, findPacks, isFolderName, listWorlds, PACK_KINDS, readLevelName, readPackName, readWorldLists, removePackFolder, writeWorldLists } from './pack-files';
 import { fromWorld, isAddonOn, listKey, removeAddonPacks, ShelfAddon, turnAddon, versionOf, WorldPackLists } from './world-pack-lists';
 
 const PACK_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,6 +56,7 @@ export interface BedrockAddonRegistry {
 }
 
 const REGISTRY_VERSION = 2;
+const UNTRANSLATED = 'pack.name';
 
 export const MAX_BEDROCK_ADDON_SIZE = 128 * 1024 * 1024;
 
@@ -434,7 +435,7 @@ export class BedrockAddonsService implements OnApplicationBootstrap {
         uuid: manifest.uuid,
         version: manifest.version,
         kind: manifest.kind,
-        name: manifest.name,
+        name: await readPackName(extractedDir, destinationDir, manifest.name),
         relativePath: path.relative(extractedDir, destinationDir),
       });
       seen.add(key);
@@ -685,7 +686,16 @@ export class BedrockAddonsService implements OnApplicationBootstrap {
     if (!Array.isArray(content?.addons)) {
       throw new Error('registry.json has no list of addons');
     }
+    for (const addon of content.addons) await this.translateName(serverId, addon);
     return { addons: content.addons, version: content.version };
+  }
+
+  // Add-ons installed before names were looked up. Kept in the file at the next change.
+  private async translateName(serverId: string, addon: BedrockAddonRecord) {
+    if (addon?.name !== UNTRANSLATED || !Array.isArray(addon.packs)) return;
+    const extractedDir = path.join(this.getExtractedPath(serverId), addon.id);
+    for (const pack of addon.packs) pack.name = await readPackName(extractedDir, path.join(extractedDir, pack.relativePath), pack.name);
+    addon.name = this.resolveAddonName(path.parse(addon.fileName).name, addon.packs);
   }
 
   private async writeRegistry(serverId: string, registry: BedrockAddonRegistry) {
@@ -928,7 +938,7 @@ export class BedrockAddonsService implements OnApplicationBootstrap {
   }
 
   private resolveAddonName(displayName: string, packs: BedrockAddonPack[]) {
-    const firstNamedPack = packs.find((pack) => pack.name?.trim());
+    const firstNamedPack = packs.find((pack) => pack.name?.trim() && pack.name !== UNTRANSLATED);
     return firstNamedPack?.name || displayName;
   }
 

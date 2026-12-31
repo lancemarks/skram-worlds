@@ -131,6 +131,56 @@ describe('BedrockAddonsService import', () => {
       expect(result.addon.name).toBe('bp');
     });
 
+    describe('a pack name that is a key in its own texts', () => {
+      const translated = (lang: string | undefined, name = 'pack.name') =>
+        buildZip({
+          'bp/manifest.json': manifest('behavior', 'bp-lang', { name }),
+          ...(lang === undefined ? {} : { 'bp/texts/en_US.lang': Buffer.from(lang) }),
+        });
+
+      it.each([
+        ['a plain line', 'pack.name=Dinosaurs 1.12\npack.description=Rawr\n', 'pack.name', 'Dinosaurs 1.12'],
+        ['a byte order mark, CRLF and a trailing comment', '\uFEFF## Pack\r\npack.name=More = Better\t## shown\r\n', 'pack.name', 'More = Better'],
+        ['another key', 'dino.title=Dinosaurs\n', 'dino.title', 'Dinosaurs'],
+        ['a name that is no key', 'Red Pack=Blue Pack\n', 'Red Pack', 'Red Pack'],
+        ['texts without the key: the file name', 'pack.description=Rawr\n', 'pack.name', 'dinos'],
+        ['no texts: the file name', undefined, 'pack.name', 'dinos'],
+      ])('%s', async (_label, lang, name, expected) => {
+        const { addon } = await service.importUploadedAddon('bed', upload('dinos.mcaddon', translated(lang, name)));
+        expect(addon.name).toBe(expected);
+      });
+
+      it('is looked up for an add-on already on the shelf, and kept at the next change', async () => {
+        const { addon } = await service.importUploadedAddon('bed', upload('dinos.mcaddon', translated('pack.name=Dinosaurs\n')));
+        const file = path.join(serverDir(), 'addons', 'registry.json');
+        const old = await fs.readJson(file);
+        old.addons[0].name = old.addons[0].packs[0].name = 'pack.name';
+        await fs.writeJson(file, old);
+        const before = await fs.readFile(file, 'utf8');
+
+        const [listed] = (await service.listAddons('bed')).addons;
+        expect([listed.name, listed.packs[0].name]).toEqual(['Dinosaurs', 'Dinosaurs']);
+        expect(await fs.readFile(file, 'utf8')).toBe(before);
+
+        await service.importUploadedAddon('bed', upload('red.zip', buildZip({ 'bp/manifest.json': manifest('behavior', 'red') })));
+        expect((await fs.readJson(file)).addons.find((item) => item.id === addon.id).name).toBe('Dinosaurs');
+      });
+
+      it('does not follow a link to the texts', async () => {
+        const { addon } = await service.importUploadedAddon('bed', upload('dinos.mcaddon', translated('pack.name=Dinosaurs\n')));
+        const file = path.join(serverDir(), 'addons', 'registry.json');
+        const old = await fs.readJson(file);
+        old.addons[0].name = old.addons[0].packs[0].name = 'pack.name';
+        await fs.writeJson(file, old);
+        const lang = path.join(serverDir(), 'addons', 'extracted', addon.id, addon.packs[0].relativePath, 'texts', 'en_US.lang');
+        const secret = path.join(tempDir, 'secret.txt');
+        await fs.writeFile(secret, 'pack.name=secret\n');
+        await fs.remove(lang);
+        await fs.symlink(secret, lang);
+        expect((await service.listAddons('bed')).addons[0].name).toBe('dinos');
+      });
+    });
+
     it('ignores manifests with an invalid uuid or version', async () => {
       const buffer = buildZip({
         'a/manifest.json': Buffer.from(JSON.stringify({ header: { uuid: '', version: [1, 0, 0] }, modules: [{ type: 'data' }] })),

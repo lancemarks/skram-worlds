@@ -39,6 +39,14 @@ export async function readGameJson(root: string, file: string): Promise<unknown>
   return JSON.parse(text.replace(/^\uFEFF/, '').replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_match, string) => string ?? ''));
 }
 
+/** A pack's name as Minecraft shows it: a name like `pack.name` is a key in the pack's own texts. Unchanged when they do not have it. */
+export async function readPackName(root: string, folder: string, name: string): Promise<string> {
+  if (!/^\w+(\.\w+)+$/.test(name)) return name;
+  const text = await readGameFile(root, path.join(folder, 'texts', 'en_US.lang'), MAX_JSON_BYTES).catch(() => undefined);
+  const line = text?.replace(/^\uFEFF/, '').split(/\r?\n/).find((entry) => entry.startsWith(`${name}=`));
+  return line?.slice(name.length + 1).replace(/\t+#.*$/, '').trim() || name;
+}
+
 /** `level-name` in server.properties, unless that file is missing or not a small regular file. */
 export async function readLevelName(mcData: string): Promise<string | undefined> {
   const file = path.join(mcData, 'server.properties');
