@@ -982,15 +982,13 @@ export class ServerManagementController {
       throw new BadRequestException('Bedrock worlds have no world source: send an empty worldSource');
     }
     // Not trimmed: this is a folder name, and it must match exactly.
-    const worlds = await this.bedrockWorlds.list(id);
+    const worlds = await this.bedrockWorlds.list(id, false);
     const world = worlds.find(({ name }) => name === body.worldLevelName);
     if (!world) {
       throw new BadRequestException('This server has no world with that name');
     }
     // Picking the live world again keeps what was changed in the form since.
     const rules = world.selected ? {} : await this.bedrockWorlds.readRules(id, world.name);
-    // Before the config is saved: a world opened without its add-ons can lose their blocks and entities.
-    await this.bedrockAddonsService.applyToWorld(id, world.name);
 
     const result = await this.applyWorldSelection(id, body.restartIfRunning, { worldSource: '', worldScope: 'local', worldLevelName: body.worldLevelName, forceWorldCopy: false, ...rules });
     await this.recordServerAudit(user, 'select_world', id, `Switched server ${id} to world "${body.worldLevelName}"`, 'success', { restarted: result.restarted });
@@ -1044,7 +1042,7 @@ export class ServerManagementController {
     const result = await this.managementService.clearServerData(id);
 
     if (result && config.edition === 'BEDROCK') {
-      await this.bedrockAddonsService.clearAddonRuntimeState(id);
+      await this.bedrockAddonsService.restoreShelfFiles(id);
     }
 
     return {

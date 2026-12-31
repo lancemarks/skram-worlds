@@ -1,9 +1,8 @@
 "use client";
 
 import axios from "axios";
-import { ChangeEvent, FC, useCallback, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FC, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Reorder } from "framer-motion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { mcToast } from "@/lib/utils/minecraft-toast";
 import {
@@ -25,7 +26,7 @@ import {
   BedrockAddonSearchItem,
   bedrockAddonsService,
 } from "@/services/bedrock-addons/bedrock-addons.service";
-import { ArrowUpNarrowWide, ChevronLeft, ChevronRight, Download, ExternalLink, FileArchive, Loader2, Package, Search, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileArchive, Loader2, Package, Search, Upload, X } from "lucide-react";
 import { BedrockAddonItem, normalizeAddonText } from "./BedrockAddonItem";
 
 interface BedrockAddonsTabProps {
@@ -34,13 +35,14 @@ interface BedrockAddonsTabProps {
 }
 
 const SEARCH_PAGE_SIZE = 8;
-const REORDER_COMMIT_DELAY = 500;
 const BEDROCK_ADDONS_DOCS_URL = "https://minepanel.ketbome.com/mods-plugins#bedrock-addons";
 
 export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshToken = 0 }) => {
   const { t } = useLanguage();
   const [addons, setAddons] = useState<BedrockAddon[]>([]);
-  const [levelName, setLevelName] = useState("Bedrock level");
+  // What the last answer was about; `chosenWorld` stays empty until a person picks one, which means the live one.
+  const [shown, setShown] = useState({ world: "", live: "", worlds: [] as string[], readable: true });
+  const [chosenWorld, setChosenWorld] = useState<string>();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<BedrockAddonSearchItem[]>([]);
@@ -51,13 +53,7 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
   const [searching, setSearching] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
   const [blockingMessage, setBlockingMessage] = useState<string | null>(null);
-  const [reordering, setReordering] = useState(false);
-  const [addonPendingDelete, setAddonPendingDelete] = useState<BedrockAddon | null>(null);
-
-  const addonsRef = useRef<BedrockAddon[]>([]);
-  const lastSyncedOrderRef = useRef<BedrockAddon[]>([]);
-  const reorderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  addonsRef.current = addons;
+  const [pendingDelete, setPendingDelete] = useState<{ addon: BedrockAddon; usedIn: string[] } | null>(null);
 
   const isBusy = blockingMessage !== null;
 
@@ -90,10 +86,9 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
     }
 
     try {
-      const response = await bedrockAddonsService.list(serverId);
+      const response = await bedrockAddonsService.list(serverId, chosenWorld);
       setAddons(response.addons);
-      lastSyncedOrderRef.current = response.addons;
-      setLevelName(response.levelName);
+      setShown({ world: response.world, live: response.levelName, worlds: response.worlds, readable: response.readable });
     } catch (error) {
       console.error("Error loading Bedrock addons:", error);
       mcToast.error(getErrorMessage(error, t("bedrockAddonsLoadError")));
@@ -102,68 +97,7 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
         setLoading(false);
       }
     }
-  }, [getErrorMessage, serverId, t]);
-
-  const commitOrder = useCallback(async () => {
-    const next = addonsRef.current;
-    const previous = lastSyncedOrderRef.current;
-    const sameOrder = next.length === previous.length && next.every((addon, index) => addon.id === previous[index]?.id);
-    if (sameOrder) {
-      return;
-    }
-
-    setReordering(true);
-    try {
-      const response = await bedrockAddonsService.reorder(serverId, next.map((addon) => addon.id));
-      setAddons(response.addons);
-      lastSyncedOrderRef.current = response.addons;
-      mcToast.success(t("bedrockAddonsReorderSuccess"));
-    } catch (error) {
-      console.error("Error reordering Bedrock addons:", error);
-      setAddons(previous);
-      mcToast.error(getErrorMessage(error, t("bedrockAddonsReorderError")));
-    } finally {
-      setReordering(false);
-    }
-  }, [getErrorMessage, serverId, t]);
-
-  const scheduleCommitOrder = useCallback(() => {
-    if (reorderTimerRef.current) {
-      clearTimeout(reorderTimerRef.current);
-    }
-    reorderTimerRef.current = setTimeout(() => {
-      reorderTimerRef.current = null;
-      commitOrder();
-    }, REORDER_COMMIT_DELAY);
-  }, [commitOrder]);
-
-  useEffect(() => () => {
-    if (reorderTimerRef.current) {
-      clearTimeout(reorderTimerRef.current);
-    }
-  }, []);
-
-  const handleDragEnd = useCallback(() => {
-    if (reorderTimerRef.current) {
-      clearTimeout(reorderTimerRef.current);
-      reorderTimerRef.current = null;
-    }
-    commitOrder();
-  }, [commitOrder]);
-
-  const handleMove = useCallback((addon: BedrockAddon, direction: -1 | 1) => {
-    const current = addonsRef.current;
-    const index = current.findIndex((item) => item.id === addon.id);
-    const targetIndex = index + direction;
-    if (index < 0 || targetIndex < 0 || targetIndex >= current.length) {
-      return;
-    }
-
-    const next = [...current];
-    [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
-    setAddons(next);
-    scheduleCommitOrder();
-  }, [scheduleCommitOrder]);
+  }, [chosenWorld, getErrorMessage, serverId, t]);
 
   useEffect(() => {
     loadAddons();
@@ -237,18 +171,16 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
     }
   };
 
-  const handleToggle = async (addon: BedrockAddon) => {
+  const handleToggle = async (addon: BedrockAddon, on: boolean) => {
     setActionId(addon.id);
-    setBlockingMessage(t(addon.enabled ? "bedrockAddonsProcessingDisable" : "bedrockAddonsProcessingEnable"));
+    setBlockingMessage(t(on ? "bedrockAddonsProcessingEnable" : "bedrockAddonsProcessingDisable"));
     try {
-      if (addon.enabled) {
-        await bedrockAddonsService.disable(serverId, addon.id);
-        mcToast.success(t("bedrockAddonsDisableSuccess"));
-      } else {
-        await bedrockAddonsService.enable(serverId, addon.id);
-        mcToast.success(t("bedrockAddonsEnableSuccess"));
-      }
+      const { restartNeeded } = await bedrockAddonsService.setOn(serverId, addon.id, shown.world, on);
       await loadAddons({ silent: true });
+      const done = t(on ? "bedrockAddonsTurnedOn" : "bedrockAddonsTurnedOff")
+        .replace("{name}", normalizeAddonText(addon.name))
+        .replace("{world}", shown.world);
+      mcToast.success(restartNeeded ? `${done}. ${t("bedrockAddonsRestartNeeded")}` : done);
     } catch (error) {
       console.error("Error toggling Bedrock addon:", error);
       mcToast.error(getErrorMessage(error, t("bedrockAddonsActionError")));
@@ -258,15 +190,25 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
     }
   };
 
-  const handleDelete = async (addon: BedrockAddon) => {
-    setAddonPendingDelete(null);
+  const handleDelete = async ({ addon, usedIn }: { addon: BedrockAddon; usedIn: string[] }) => {
+    setPendingDelete(null);
     setActionId(`delete-${addon.id}`);
     setBlockingMessage(t("bedrockAddonsProcessingDelete"));
     try {
-      await bedrockAddonsService.remove(serverId, addon.id);
+      // Confirmed only for worlds the person has been shown; otherwise the server names them and we ask again.
+      const result = await bedrockAddonsService.remove(serverId, addon.id, usedIn);
+      if (!result.success) {
+        setPendingDelete({ addon, usedIn: result.usedIn });
+        return;
+      }
       await loadAddons({ silent: true });
       mcToast.success(t("bedrockAddonsDeleteSuccess"));
     } catch (error) {
+      const more = axios.isAxiosError(error) && error.response?.status === 409 ? error.response.data?.usedIn : undefined;
+      if (more) {
+        setPendingDelete({ addon, usedIn: more });
+        return;
+      }
       console.error("Error deleting Bedrock addon:", error);
       mcToast.error(getErrorMessage(error, t("bedrockAddonsActionError")));
     } finally {
@@ -303,9 +245,19 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
               <Badge variant="outline" className="border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-minecraft uppercase tracking-[0.08em] text-emerald-300">
                 Bedrock
               </Badge>
-              <p className="text-sm text-gray-300">
-                {t("bedrockAddonsLevelName")} <span className="font-minecraft text-emerald-300">{levelName}</span>
-              </p>
+              <Label htmlFor="bedrock-addons-world" className="text-sm text-gray-300">{t("bedrockAddonsWorld")}</Label>
+              <Select value={shown.world} onValueChange={setChosenWorld} disabled={isBusy || shown.worlds.length === 0}>
+                <SelectTrigger id="bedrock-addons-world" className="h-11 min-w-48 border-gray-700/80 bg-gray-900/70 text-gray-100">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {shown.worlds.map((world) => (
+                    <SelectItem key={world} value={world}>
+                      {world === shown.live ? `${world} (${t("bedrockWorldLive")})` : world}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <Button asChild variant="minepanelOutline" className="font-minecraft text-xs text-emerald-300 hover:text-emerald-200">
               <a href={BEDROCK_ADDONS_DOCS_URL} target="_blank" rel="noreferrer noopener">
@@ -445,54 +397,43 @@ export const BedrockAddonsTab: FC<BedrockAddonsTabProps> = ({ serverId, refreshT
             ) : addons.length === 0 ? (
               <p className="text-sm text-gray-400">{t("bedrockAddonsEmpty")}</p>
             ) : (
-              <>
-                {addons.length > 1 ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-emerald-900/40 bg-emerald-950/20 px-3 py-2">
-                    <ArrowUpNarrowWide className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                    <p className="text-xs leading-relaxed text-gray-300">{t("bedrockAddonsPriorityHint")}</p>
-                  </div>
-                ) : null}
-                <Reorder.Group
-                  as="div"
-                  axis="y"
-                  values={addons}
-                  onReorder={setAddons}
-                  className="space-y-3 max-h-[32rem] overflow-y-auto pr-1"
-                >
-                  {addons.map((addon, index) => (
-                    <BedrockAddonItem
-                      key={addon.id}
-                      addon={addon}
-                      index={index}
-                      total={addons.length}
-                      disabled={isBusy || reordering}
-                      actionId={actionId}
-                      onToggle={handleToggle}
-                      onRequestDelete={setAddonPendingDelete}
-                      onMove={handleMove}
-                      onDragEnd={handleDragEnd}
-                    />
-                  ))}
-                </Reorder.Group>
-              </>
+              <div className="space-y-3 max-h-[32rem] overflow-y-auto pr-1">
+                {shown.readable ? null : (
+                  <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-950/25 px-3 py-2 text-sm text-amber-200">{t("bedrockAddonsUnreadable")}</p>
+                )}
+                {addons.map((addon) => (
+                  <BedrockAddonItem
+                    key={addon.id}
+                    addon={addon}
+                    disabled={isBusy}
+                    locked={!shown.readable}
+                    actionId={actionId}
+                    onToggle={handleToggle}
+                    onRequestDelete={(item) => setPendingDelete({ addon: item, usedIn: item.removedFrom })}
+                  />
+                ))}
+              </div>
             )}
           </div>
         </div>
       </CardContent>
 
-      <AlertDialog open={addonPendingDelete !== null} onOpenChange={(open) => !open && setAddonPendingDelete(null)}>
+      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent className="bg-gray-900 border-gray-700">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-red-400 font-minecraft">{t("deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription className="text-gray-300">
-              {addonPendingDelete ? `${t("deleteConfirmMessage")} ${normalizeAddonText(addonPendingDelete.name)}?` : null}
+              {pendingDelete ? `${t("deleteConfirmMessage")} ${normalizeAddonText(pendingDelete.addon.name)}?` : null}
               <span className="mt-2 block text-sm text-gray-400">{t("bedrockAddonsDeleteConfirmDesc")}</span>
+              {pendingDelete?.usedIn.length ? (
+                <span className="mt-2 block text-sm text-amber-200">{t("bedrockAddonsDeleteUsedIn").replace("{worlds}", pendingDelete.usedIn.join(", "))}</span>
+              ) : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-gray-700 hover:bg-gray-600 text-gray-200 border-gray-600">{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => addonPendingDelete && handleDelete(addonPendingDelete)}
+              onClick={() => pendingDelete && handleDelete(pendingDelete)}
               className="bg-red-700 hover:bg-red-800 text-white border-red-900/50 font-minecraft"
             >
               {t("delete")}

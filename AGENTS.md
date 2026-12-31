@@ -205,6 +205,10 @@ Every AGENTS file in this repo must include:
 
 The agent must keep `AGENTS.md` and `README.md` updated whenever workflow, architecture, commands, or conventions change.
 
+Bedrock add-ons are on or off per world: a world's own pack lists are the record, and switching the
+live world changes none. A world downloads as a `.mcworld` with those add-ons inside. Rules and
+files: `backend/AGENTS.md`.
+
 Player activity lives in `backend/src/player-activity/` and is the only session store: the
 opt-in activity log (`backend/src/activity/`) adds events, inventory snapshots and per-session
 stat deltas to those sessions, never sessions of its own. It shows in the Players tab.

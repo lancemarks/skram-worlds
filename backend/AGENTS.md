@@ -400,6 +400,16 @@ Files module behavior:
   then renames into a name it claimed with `mkdir`; it never overwrites, never takes the
   live name, and chowns to the server's uid/gid (restart does not fix ownership). Uploads
   reuse the sessions with `kind: WORLD_UPLOAD_KIND`. One file may unpack to 64 MB at most.
+- Bedrock add-ons are per world (`bedrock-addons/`): the shelf (`addons/registry.json`, `version: 2`)
+  keeps its files in `mc-data/{behavior,resource}_packs`, and each world's two pack lists say what
+  it uses. One match rule, uuid and version (`world-pack-lists.ts`); Bedrock ignores any other
+  version. `pack-files.ts` is the one reader of JSON and packs under `mc-data`. A pack a world
+  carries inside is never removed by an add-on action. A registry without `version: 2` is moved at
+  boot (and before any change): the server-wide `enabled` goes, files are placed, no list changes.
+- Bedrock world download (`bedrock-export.*.ts`): prepared in `servers/.world-exports` (in
+  `STAGING_DIRS`, emptied at boot). The live world is packed only with the server stopped and nobody
+  on (`bedrock-players.ts`), and started again whatever happens. A file that import would refuse,
+  or a world with an unreadable list, fails.
 - Chunked uploads (`upload-sessions.service.ts`): creates are queued, capped per user
   (`MAX_SESSIONS_PER_USER`; a session idle for at least 15 minutes is replaced, and only when no
   chunk is in flight) and checked against the free space minus what

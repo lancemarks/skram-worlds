@@ -102,7 +102,7 @@ describe('ServerManagementController', () => {
     };
 
     const mockBedrockAddonsService = {
-      clearAddonRuntimeState: jest.fn(),
+      restoreShelfFiles: jest.fn(),
       applyToWorld: jest.fn(),
     };
 
@@ -248,20 +248,20 @@ describe('ServerManagementController', () => {
   describe('clearServerData', () => {
     const mockReq = { user: { userId: 1 } };
 
-    it('should clear addon runtime state for BEDROCK servers', async () => {
+    it('should put the add-on files back for BEDROCK servers', async () => {
       dockerComposeService.getServerConfig.mockResolvedValue({ id: 'bed', edition: 'BEDROCK' } as any);
       dockerComposeService.updateServerConfig.mockResolvedValue({ id: 'bed' } as any);
       settingsService.getSettings.mockResolvedValue({ preferences: {} } as any);
       serverService.clearServerData.mockResolvedValue(true);
-      bedrockAddonsService.clearAddonRuntimeState.mockResolvedValue({ success: true, changed: true } as any);
+      bedrockAddonsService.restoreShelfFiles.mockResolvedValue({ success: true } as any);
 
       const result = await controller.clearServerData(mockReq, 'bed');
 
       expect(result.success).toBe(true);
-      expect(bedrockAddonsService.clearAddonRuntimeState).toHaveBeenCalledWith('bed');
+      expect(bedrockAddonsService.restoreShelfFiles).toHaveBeenCalledWith('bed');
     });
 
-    it('should not clear addon runtime state for JAVA servers', async () => {
+    it('should not touch add-on files for JAVA servers', async () => {
       dockerComposeService.getServerConfig.mockResolvedValue({ id: 'java', edition: 'JAVA' } as any);
       dockerComposeService.updateServerConfig.mockResolvedValue({ id: 'java' } as any);
       settingsService.getSettings.mockResolvedValue({ preferences: {} } as any);
@@ -270,7 +270,7 @@ describe('ServerManagementController', () => {
       const result = await controller.clearServerData(mockReq, 'java');
 
       expect(result.success).toBe(true);
-      expect(bedrockAddonsService.clearAddonRuntimeState).not.toHaveBeenCalled();
+      expect(bedrockAddonsService.restoreShelfFiles).not.toHaveBeenCalled();
     });
   });
 
@@ -865,6 +865,8 @@ describe('ServerManagementController', () => {
       expect(await select('island')).toEqual({ success: true, restarted: true, config: { id: 'kid' } });
       expect(dockerComposeService.updateServerConfig).toHaveBeenCalledWith('kid', { worldSource: '', worldScope: 'local', worldLevelName: 'island', forceWorldCopy: false }, false);
       expect(serverService.restartServer).toHaveBeenCalledWith('kid');
+      // Picking a world needs no world's pack lists.
+      expect(bedrockWorlds.list).toHaveBeenCalledWith('kid', false);
       expect(auditLogService.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'select_world', serverId: 'kid', actorUsername: 'kid' }));
     });
 

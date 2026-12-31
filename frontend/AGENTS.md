@@ -169,6 +169,10 @@ Server config tabs:
   list for a child on a tablet: large buttons, no settings) restarts a running server on
   switching, after a confirmation. Its upload input has no `accept`, which would gray out
   `.mcworld` on iPad.
+  It also marks missing packs (`BedrockMissingPacks`) and downloads a world
+  (`BedrockWorldDownload`: the server decides whether it must stop; the page asks, then saves).
+  `BedrockAddonsTab` switches add-ons for one chosen world; a switch the world owns (`fromWorld`)
+  is disabled, and deleting passes the worlds it showed.
 - Renaming or removing a tab value means adding an entry to `RENAMED_TABS` in
   `ServerConfigTabs.tsx`: the tab value is the URL hash and people bookmark it.
 - Adding any tab (config or not) means adding its value to `ALL_TAB_VALUES`. The side nav

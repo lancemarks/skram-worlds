@@ -16,7 +16,13 @@ export interface BedrockAddon {
   name: string;
   source: BedrockAddonSource;
   fileName: string;
-  enabled: boolean;
+  // In the chosen world, and every world it is on in.
+  on: boolean;
+  usedIn: string[];
+  // The worlds deleting it would change: not those that carry it inside.
+  removedFrom: string[];
+  // The chosen world carries this add-on itself (`same`), or another version of it (`other`): the switch is off limits.
+  fromWorld?: "same" | "other";
   createdAt: string;
   downloadPath: string;
   packs: BedrockAddonPack[];
@@ -25,7 +31,12 @@ export interface BedrockAddon {
 }
 
 export interface BedrockAddonsResponse {
+  // The live world, the one asked about, and all of them with the live one first.
   levelName: string;
+  world: string;
+  worlds: string[];
+  // False when that world's add-on lists cannot be read, so they cannot be changed.
+  readable: boolean;
   addons: BedrockAddon[];
 }
 
@@ -52,8 +63,8 @@ export interface BedrockAddonSearchResponse {
 }
 
 export const bedrockAddonsService = {
-  async list(serverId: string): Promise<BedrockAddonsResponse> {
-    const { data } = await api.get(`/bedrock-addons/${serverId}`);
+  async list(serverId: string, world?: string): Promise<BedrockAddonsResponse> {
+    const { data } = await api.get(`/bedrock-addons/${serverId}`, { params: { world } });
     return data;
   },
 
@@ -83,20 +94,15 @@ export const bedrockAddonsService = {
     });
   },
 
-  async enable(serverId: string, addonId: string): Promise<void> {
-    await api.post(`/bedrock-addons/${serverId}/${addonId}/enable`);
+  async setOn(serverId: string, addonId: string, world: string, on: boolean): Promise<{ restartNeeded: boolean }> {
+    const { data } = await api.post(`/bedrock-addons/${serverId}/${addonId}/${on ? "enable" : "disable"}`, { world });
+    return data;
   },
 
-  async disable(serverId: string, addonId: string): Promise<void> {
-    await api.post(`/bedrock-addons/${serverId}/${addonId}/disable`);
-  },
-
-  async remove(serverId: string, addonId: string): Promise<void> {
-    await api.delete(`/bedrock-addons/${serverId}/${addonId}`);
-  },
-
-  async reorder(serverId: string, addonIds: string[]): Promise<{ success: boolean; levelName: string; addons: BedrockAddon[] }> {
-    const { data } = await api.put(`/bedrock-addons/${serverId}/order`, { addonIds });
+  // `worlds` are those the person was told would lose it. If it would change any other, nothing is deleted and
+  // the answer names them all: with `success: false`, or as a 409 when some had been shown.
+  async remove(serverId: string, addonId: string, worlds: string[]): Promise<{ success: boolean; usedIn: string[] }> {
+    const { data } = await api.delete(`/bedrock-addons/${serverId}/${addonId}`, { params: { confirm: worlds.length > 0, worlds }, paramsSerializer: { indexes: null } });
     return data;
   },
 };

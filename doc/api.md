@@ -260,9 +260,11 @@ unavailable player count into zero. `playersMax` falls back to `maxPlayers` from
 
 Bedrock servers (a world is a folder of `mc-data/worlds` holding a `level.dat`):
 
-- `GET /servers/:id/worlds` — `[{ name, levelName, displayName?, selected }]`. `name` and
-  `levelName` are the folder name, `displayName` comes from `levelname.txt`, `selected` marks
-  the live world.
+- `GET /servers/:id/worlds` — `[{ name, levelName, displayName?, selected, missingPacks? }]`.
+  `name` and `levelName` are the folder name, `displayName` comes from `levelname.txt`, `selected`
+  marks the live world. `missingPacks` lists the packs the world's pack lists name that are neither
+  inside the world nor in the server's `behavior_packs`/`resource_packs`: the name from the world's
+  pack history, else the pack id. The import answer carries it too.
 - `PUT /servers/:id/worlds/select` — body `{ worldSource: "", worldLevelName, restartIfRunning? }`.
   `worldLevelName` must be a listed `name` (`400` otherwise). A running server restarts unless
   `restartIfRunning` is `false`. Game mode, difficulty and cheats are set to what the world's
@@ -276,6 +278,19 @@ Bedrock servers (a world is a folder of `mc-data/worlds` holding a `level.dat`):
   folder and returns it. `level.dat` may sit at the archive root or one folder down. The folder is
   named from `levelname.txt`, else the file name, with `(2)`, `(3)`… when taken; nothing is
   overwritten. It does not become live until selected.
+- `POST /servers/:id/worlds/exports` — body `{ world, mayStop? }`; needs access to the server only.
+  Starts building an importable world file and returns `{ id, world, fileName, state }`, `state`
+  being `preparing`, `ready` or `failed`. The file holds the packs the world's lists name, at exactly
+  those versions, from inside the world or else from the server, under `behavior_packs/` and
+  `resource_packs/`; the lists go as they are, and the world on disk is not changed. A job fails with
+  `reason` `lists` when a list cannot be read, and `big` when an import would refuse the file. A world the server is writing needs the server stopped for the copy
+  and started again after it: `409` with `reason` `confirm` without `mayStop: true`, `players` (with
+  `players: [...]`) when someone is connected, `unknown` when the log cannot say who is, `starting`
+  while the server starts. `busy` while another export of the server is being built.
+- `GET /servers/:id/worlds/exports/:exportId` — the same object; a failed one has `reason` and
+  `message`, and `serverDown: true` says the server did not start again.
+- `GET /servers/:id/worlds/exports/:exportId/file` — the `.mcworld`, as often as asked. The file is
+  removed after 15 minutes, or when the next export of the server starts.
 
 Java servers:
 
@@ -750,14 +765,12 @@ Tweaks cannot be reached, the save goes through unchecked.
 
 Bedrock addon management:
 
-- `GET /bedrock-addons/:serverId`
+- `GET /bedrock-addons/:serverId?world=<name>` — installed add-ons, and for one world (default: the live one) which are `on`. Also `levelName` (the live world), `worlds`, `readable` (false when that world's lists cannot be read) each add-on's `usedIn`, `removedFrom` (the worlds deleting it would change) and, when the chosen world carries it inside, `fromWorld` (`same`, or `other` for another version). A world uses an add-on only when its lists name the exact versions. Writes nothing
 - `POST /bedrock-addons/:serverId/upload`
 - `GET /bedrock-addons/:serverId/curseforge/search`
-- `POST /bedrock-addons/:serverId/curseforge/import`
-- `PUT /bedrock-addons/:serverId/order` — body `{ "addonIds": ["..."] }` with every installed addon ID in priority order (first = highest priority)
-- `POST /bedrock-addons/:serverId/:addonId/enable`
-- `POST /bedrock-addons/:serverId/:addonId/disable`
-- `DELETE /bedrock-addons/:serverId/:addonId`
+- `POST /bedrock-addons/:serverId/curseforge/import` — `?enable=true` turns it on in the live world
+- `POST /bedrock-addons/:serverId/:addonId/enable` and `/disable` — body `{ "world": "..." }`, optional (default: the live world). Changes that world's two pack lists only; `restartNeeded` is true when it is the live world of a running server. `409` when a list cannot be read, or the world's own pack stands in the way
+- `DELETE /bedrock-addons/:serverId/:addonId?confirm=true&worlds=<name>&worlds=<name>` — without `confirm`, an add-on that deleting would take from worlds is kept and the answer is `{ "success": false, "usedIn": [...] }`. `worlds` are the ones the caller was told of: if more would change, `409` with `usedIn`. `409` too while any world's list cannot be read
 
 ### Proxy
 

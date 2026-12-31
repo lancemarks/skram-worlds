@@ -6,17 +6,20 @@ import { randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 import { parseUncompressed, simplify } from 'prismarine-nbt';
 import { assertContained } from 'src/common/fs/contained-path';
+import { readLevelName } from 'src/bedrock-addons/pack-files';
 import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { WORLD_IMPORTS_DIR } from 'src/files/files.service';
 import { MAX_WORLD_ENTRY_COUNT, MAX_WORLD_ENTRY_SIZE, MAX_WORLD_NAME_BYTES, MAX_WORLD_UNPACKED_SIZE } from './bedrock-worlds.limits';
 import { ServerConfig } from './dto/server-config.model';
+import { missingPacksOf, packKeysIn } from './world-packs.files';
 
 export interface BedrockWorld {
   name: string;
   levelName: string;
   displayName?: string;
   selected: boolean;
+  missingPacks?: string[];
 }
 
 const SERVER_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
@@ -60,7 +63,8 @@ export class BedrockWorldsService {
   }
 
   // Read-only on purpose: on Bedrock mc-data/worlds is where the live world is.
-  async list(serverId: string): Promise<BedrockWorld[]> {
+  // `withPacks` false: no world's pack lists are read, and none is marked as missing any.
+  async list(serverId: string, withPacks = true): Promise<BedrockWorld[]> {
     const config = await this.getConfig(serverId);
     const mcData = this.mcDataPath(serverId);
     const worldsDir = path.join(mcData, 'worlds');
@@ -69,6 +73,7 @@ export class BedrockWorldsService {
     const live = await this.liveWorldName(mcData, config);
     const entries = await fs.readdir(worldsDir, { withFileTypes: true }).catch(() => []);
     const worlds: BedrockWorld[] = [];
+    const serverPacks = this.serverPacks(mcData);
 
     for (const entry of entries) {
       // A name with control characters would break out of its line in server.properties.
@@ -79,7 +84,8 @@ export class BedrockWorldsService {
       const levelDat = await fs.lstat(levelDatPath).catch(() => null);
       if (!levelDat?.isFile()) continue;
 
-      worlds.push(this.describe(entry.name, await this.readDisplayName(mcData, directory), entry.name === live));
+      const missing = withPacks ? await missingPacksOf(mcData, directory, serverPacks) : [];
+      worlds.push(this.describe(entry.name, await this.readDisplayName(mcData, directory), entry.name === live, missing));
     }
 
     return worlds.sort((a, b) => a.name.localeCompare(b.name));
@@ -129,15 +135,23 @@ export class BedrockWorldsService {
         const displayName = await this.readDisplayName(staging, staging);
         const name = await this.moveIntoPlace(serverId, config, staging, sanitizeWorldName(displayName ?? fileName.replace(/\.(mcworld|zip)$/i, '')));
         this.logger.log(`Imported world "${name}" for server ${serverId}`);
-        return this.describe(name, displayName, false);
+        const mcData = this.mcDataPath(serverId);
+        const missing = await missingPacksOf(mcData, path.join(mcData, 'worlds', name), this.serverPacks(mcData));
+        return this.describe(name, displayName, false, missing);
       } finally {
         await fs.remove(staging);
       }
     });
   }
 
-  private describe(name: string, displayName: string | undefined, selected: boolean): BedrockWorld {
-    return { name, levelName: name, ...(displayName && { displayName }), selected };
+  private describe(name: string, displayName: string | undefined, selected: boolean, missingPacks: string[]): BedrockWorld {
+    return { name, levelName: name, ...(displayName && { displayName }), selected, ...(missingPacks.length > 0 && { missingPacks }) };
+  }
+
+  // Shelf, hand-copied and shipped packs all sit in these folders. Read on first need, then kept for the call.
+  private serverPacks(mcData: string): () => Promise<Set<string>> {
+    let ids: Promise<Set<string>> | undefined;
+    return () => (ids ??= packKeysIn(mcData, mcData));
   }
 
   private async getConfig(serverId: string): Promise<ServerConfig> {
@@ -159,13 +173,7 @@ export class BedrockWorldsService {
   }
 
   private async liveWorldName(mcData: string, config: ServerConfig): Promise<string | undefined> {
-    if (config.worldLevelName) return config.worldLevelName;
-
-    const file = path.join(mcData, 'server.properties');
-    await assertContained(mcData, file);
-    const properties = await fs.readFile(file, 'utf8').catch(() => '');
-    const line = properties.split('\n').find((entry) => entry.trim().startsWith('level-name='));
-    return line?.trim().slice('level-name='.length).trim() || undefined;
+    return config.worldLevelName || readLevelName(mcData);
   }
 
   private isContained(root: string, target: string): Promise<boolean> {

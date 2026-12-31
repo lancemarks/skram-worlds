@@ -41,8 +41,16 @@ and marks the one being played.
   gets `(2)`, `(3)`… Nothing is overwritten.
 - **Play this world** makes it the live one (`LEVEL_NAME`). A running server restarts after a
   confirmation.
+- **Missing packs** marks a world that uses packs the server does not have, such as Marketplace
+  content or another version of an add-on, and lists them; the same list opens right after adding such a world. The server leaves
+  those packs out, and the world can still be played.
+- **Download** makes a `.mcworld` of the world, with the server's add-ons that the world uses inside
+  it, at the versions it names. A world too big to add back, or with an add-on list that cannot be
+  read, is not downloaded. For the world being played on a running server the panel first says that the server stops for
+  a moment; it does so only when nobody is connected, and starts it again. When someone is playing,
+  or the log since the last start cannot say who is, nothing is stopped.
 
-Anyone with access to the server can add a world; no file permission is needed. No single file
+Anyone with access to the server can add or download a world; no file permission is needed. No single file
 inside the archive may be larger than 64 MB. There is no library, level name field or force copy on
 Bedrock.
 

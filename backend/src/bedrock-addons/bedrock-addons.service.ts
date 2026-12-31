@@ -1,11 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
-  InternalServerErrorException,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosInstance } from 'axios';
@@ -14,8 +15,11 @@ import * as fs from 'fs-extra';
 import * as path from 'node:path';
 import { DockerComposeService } from 'src/docker-compose/docker-compose.service';
 import { assertContained } from 'src/common/fs/contained-path';
+import { withFileMutation } from 'src/common/fs/server-file-operations';
 import { SettingsService } from 'src/users/services/settings.service';
 import { ImportBedrockAddonDto } from './dto/import-bedrock-addon.dto';
+import { addPackFolder, asLists, findPacks, isFolderName, listWorlds, PACK_KINDS, readLevelName, readWorldLists, removePackFolder, writeWorldLists } from './pack-files';
+import { fromWorld, isAddonOn, listKey, removeAddonPacks, ShelfAddon, turnAddon, versionOf, WorldPackLists } from './world-pack-lists';
 
 const PACK_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,6 +32,8 @@ export interface BedrockAddonPack {
   kind: AddonPackKind;
   name: string;
   relativePath: string;
+  // The folder under mc-data the panel put this pack in; absent when a copy was already there by hand.
+  folder?: string;
 }
 
 export interface BedrockAddonRecord {
@@ -35,7 +41,8 @@ export interface BedrockAddonRecord {
   name: string;
   source: AddonSource;
   fileName: string;
-  enabled: boolean;
+  // Only in a registry from before add-ons were per world.
+  enabled?: boolean;
   createdAt: string;
   downloadPath: string;
   packs: BedrockAddonPack[];
@@ -45,7 +52,10 @@ export interface BedrockAddonRecord {
 
 export interface BedrockAddonRegistry {
   addons: BedrockAddonRecord[];
+  version?: number;
 }
+
+const REGISTRY_VERSION = 2;
 
 export const MAX_BEDROCK_ADDON_SIZE = 128 * 1024 * 1024;
 
@@ -62,12 +72,13 @@ export interface AddonSearchResult {
 }
 
 @Injectable()
-export class BedrockAddonsService {
+export class BedrockAddonsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(BedrockAddonsService.name);
   private readonly SERVERS_DIR: string;
   private readonly CURSEFORGE_API_BASE = 'https://api.curseforge.com/v1';
   private readonly MAX_SCAN_DEPTH = 4;
   private curseForgeBedrockGameId?: number;
+  private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(
     private readonly configService: ConfigService,
@@ -78,20 +89,48 @@ export class BedrockAddonsService {
     fs.ensureDirSync(this.SERVERS_DIR);
   }
 
-  async listAddons(serverId: string) {
-    await this.ensureServerDirectories(serverId);
-    const registry = await this.readRegistry(serverId);
-    const levelName = await this.resolveLevelName(serverId);
+  async onApplicationBootstrap() {
+    const entries = await fs.readdir(this.SERVERS_DIR, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !/^[a-zA-Z0-9_-]+$/.test(entry.name)) continue;
+      if (!(await fs.pathExists(this.getRegistryPath(entry.name)))) continue;
+      await this.locked(entry.name, async () => {}).catch((error) => {
+        this.logger.error(`Could not move the add-ons of server ${entry.name} to per world`, error as Error);
+      });
+    }
+  }
 
-    if (registry.addons.some((addon) => addon.enabled) && await this.shouldSyncWorldPacks(serverId, levelName)) {
-      await this.syncAddonState(serverId, registry);
+  // Reads only: nothing here may write.
+  async listAddons(serverId: string, world?: string) {
+    const live = await this.requireServer(serverId);
+    const mcData = this.getMcDataPath(serverId);
+    const registry = await this.readRegistry(serverId);
+    const worlds = await this.worldsOf(mcData, live);
+    const chosen = this.pickWorld(worlds, world ?? live);
+    const shelf = this.shelfOf(registry);
+    const lists = new Map(await Promise.all(worlds.map(async (name) => [name, await readWorldLists(mcData, name)] as const)));
+
+    const carried = new Map<string, Promise<Set<string>>>();
+    const ownOf = (name: string) => carried.get(name) ?? carried.set(name, this.carriedKeys(mcData, name)).get(name);
+    const addons = [];
+    // Registry order is the order they were installed in
+    for (const [index, addon] of registry.addons.entries()) {
+      const removedFrom = [];
+      for (const name of worlds) {
+        const before = asLists(lists.get(name));
+        // The world's folder is read only when deleting could change its lists.
+        if (this.differs(before, removeAddonPacks(shelf, before, addon.id)) && this.differs(before, removeAddonPacks(shelf, before, addon.id, await ownOf(name)))) removedFrom.push(name);
+      }
+      addons.push({
+        ...addon,
+        on: isAddonOn(shelf[index], asLists(lists.get(chosen))),
+        fromWorld: fromWorld(shelf[index], asLists(lists.get(chosen)), await ownOf(chosen)),
+        usedIn: worlds.filter((name) => isAddonOn(shelf[index], asLists(lists.get(name)))),
+        removedFrom,
+      });
     }
 
-    return {
-      levelName,
-      // Registry array order is the priority order (index 0 = highest priority)
-      addons: registry.addons,
-    };
+    return { levelName: live, world: chosen, readable: PACK_KINDS.every((kind) => lists.get(chosen)[kind]), worlds, addons };
   }
 
   async importUploadedAddon(serverId: string, file: Express.Multer.File) {
@@ -160,7 +199,7 @@ export class BedrockAddonsService {
         },
       };
     } catch (error) {
-      this.handleCurseForgeError(error, 'Error searching Bedrock addons in CurseForge');
+      this.handleCurseForgeError(error, 'Error searching Bedrock add-ons in CurseForge');
     }
   }
 
@@ -180,7 +219,7 @@ export class BedrockAddonsService {
         : await this.getLatestCurseForgeImportableFile(client, projectId);
 
       if (!file?.downloadUrl) {
-        throw new BadRequestException('CurseForge did not provide a downloadable addon file');
+        throw new BadRequestException('CurseForge did not provide a downloadable add-on file');
       }
 
       const downloadsDir = this.getDownloadsPath(serverId);
@@ -212,114 +251,96 @@ export class BedrockAddonsService {
 
       return imported;
     } catch (error) {
-      this.handleCurseForgeError(error, 'Error importing Bedrock addon from CurseForge');
+      this.handleCurseForgeError(error, 'Error importing Bedrock add-on from CurseForge');
     }
   }
 
-  async setAddonEnabled(serverId: string, addonId: string, enabled: boolean) {
-    await this.ensureServerDirectories(serverId);
-    const registry = await this.readRegistry(serverId);
-    const addon = registry.addons.find((item) => item.id === addonId);
+  // Writes one world's two pack lists and nothing else.
+  async setAddonEnabled(serverId: string, addonId: string, enabled: boolean, world?: string) {
+    const live = await this.requireServer(serverId);
 
-    if (!addon) {
-      throw new NotFoundException('Addon not found');
-    }
+    return this.locked(serverId, async () => {
+      const mcData = this.getMcDataPath(serverId);
+      const registry = await this.readRegistryStrict(serverId);
+      const addon = this.findAddon(registry, addonId);
+      const worlds = await this.worldsOf(mcData, live);
+      const target = this.pickWorld(worlds, world ?? live);
+      const worldPath = path.join(mcData, 'worlds', target);
+      await assertContained(mcData, worldPath);
 
-    if (enabled) {
-      this.ensureNoUuidConflict(registry.addons, addon);
-    }
+      const before = await readWorldLists(mcData, target);
+      if (!PACK_KINDS.every((kind) => before[kind])) {
+        throw new ConflictException(`The add-on list of world "${target}" cannot be read, so it was left as it is`);
+      }
+      const shelf = this.shelfOf(registry);
+      const own = await this.carriedKeys(mcData, target);
+      const locked = fromWorld(shelf.find((item) => item.id === addonId), asLists(before), own);
+      if (locked === 'same' && !enabled) throw new ConflictException(`This add-on is part of world "${target}", so it cannot be turned off there`);
+      if (locked === 'other' && enabled) throw new ConflictException(`World "${target}" has its own version of this add-on, which stays`);
+      const after = turnAddon(shelf, asLists(before), addonId, enabled, own);
+      // The live world of a server that has never started has no folder yet.
+      await fs.ensureDir(worldPath);
+      await writeWorldLists(mcData, target, before, after);
 
-    addon.enabled = enabled;
-    await this.writeRegistry(serverId, registry);
-    const levelName = await this.syncAddonState(serverId, registry);
-
-    return { success: true, addon, levelName };
-  }
-
-  async deleteAddon(serverId: string, addonId: string) {
-    await this.ensureServerDirectories(serverId);
-    const registry = await this.readRegistry(serverId);
-    const addon = registry.addons.find((item) => item.id === addonId);
-
-    if (!addon) {
-      throw new NotFoundException('Addon not found');
-    }
-
-    // First, so that a failure here leaves the add-on installed.
-    await this.removePacksFromWorlds(serverId, addon, registry.addons);
-    await fs.remove(path.join(this.getExtractedPath(serverId), addonId));
-
-    const addonsPath = this.getAddonsPath(serverId);
-    const downloadFile = path.resolve(addonsPath, addon.downloadPath ?? '');
-    if (downloadFile.startsWith(addonsPath + path.sep)) {
-      await fs.remove(downloadFile);
-    } else {
-      this.logger.warn(`Skipping unsafe addon download path for ${addonId}: ${addon.downloadPath}`);
-    }
-
-    registry.addons = registry.addons.filter((item) => item.id !== addonId);
-    await this.writeRegistry(serverId, registry);
-    const levelName = await this.syncAddonState(serverId, registry);
-
-    return { success: true, levelName };
-  }
-
-  async reorderAddons(serverId: string, addonIds: string[]) {
-    await this.ensureServerDirectories(serverId);
-    const registry = await this.readRegistry(serverId);
-
-    const byId = new Map(registry.addons.map((addon) => [addon.id, addon]));
-    const uniqueIds = new Set(addonIds);
-    const coversRegistry = addonIds.length === registry.addons.length && uniqueIds.size === addonIds.length && addonIds.every((id) => byId.has(id));
-
-    if (!coversRegistry) {
-      throw new BadRequestException('Addon order must include every installed addon exactly once');
-    }
-
-    registry.addons = addonIds.map((id) => byId.get(id));
-    await this.writeRegistry(serverId, registry);
-    const levelName = await this.syncAddonState(serverId, registry);
-
-    return { success: true, levelName, addons: registry.addons };
-  }
-
-  // For a world switch: server.properties names the old world until the container restarts, so the caller says which.
-  async applyToWorld(serverId: string, levelName: string): Promise<void> {
-    this.validateServerId(serverId);
-    const registry = await this.readRegistryStrict(serverId).catch((error) => {
-      this.logger.error(`Could not read the addon list of server ${serverId}`, error as Error);
-      throw new InternalServerErrorException('The add-on list of this server cannot be read, so the world was not switched');
+      return { success: true, addon, levelName: target, live: target === live };
     });
-    if (registry.addons.length === 0) return;
-
-    try {
-      await this.syncAddonState(serverId, registry, levelName);
-    } catch (error) {
-      this.logger.error(`Could not apply the addons of server ${serverId} to world "${levelName}"`, error as Error);
-      throw new InternalServerErrorException('Could not apply the add-ons, so the world was not switched');
-    }
   }
 
-  async clearAddonRuntimeState(serverId: string) {
-    await this.ensureServerDirectories(serverId);
-    const registry = await this.readRegistry(serverId);
-    let changed = false;
+  // `shown`: the worlds the person was told would lose the add-on when they confirmed.
+  async deleteAddon(serverId: string, addonId: string, confirmed = false, shown: string[] = []) {
+    const live = await this.requireServer(serverId);
 
-    for (const addon of registry.addons) {
-      if (!addon.enabled) {
-        continue;
+    return this.locked(serverId, async () => {
+      const mcData = this.getMcDataPath(serverId);
+      const registry = await this.readRegistryStrict(serverId);
+      const addon = this.findAddon(registry, addonId);
+      const shelf = this.shelfOf(registry);
+
+      const changes = [];
+      for (const world of await listWorlds(mcData)) {
+        const before = await readWorldLists(mcData, world);
+        if (!PACK_KINDS.every((kind) => before[kind])) {
+          throw new ConflictException(`The add-on list of world "${world}" cannot be read, so nothing was deleted`);
+        }
+        const after = removeAddonPacks(shelf, asLists(before), addonId, await this.carriedKeys(mcData, world));
+        if (this.differs(asLists(before), after)) changes.push({ world, before, after });
+      }
+      const usedIn = changes.map(({ world }) => world);
+      if (usedIn.length && !confirmed) {
+        return { success: false, usedIn, levelName: live };
+      }
+      if (usedIn.some((world) => !shown.includes(world))) {
+        throw new ConflictException({ statusCode: 409, error: 'Conflict', message: 'More worlds use this add-on now', usedIn });
       }
 
-      addon.enabled = false;
-      changed = true;
-    }
+      // Worlds first, so that a failure here leaves the add-on installed.
+      for (const { world, before, after } of changes) await writeWorldLists(mcData, world, before, after);
+      registry.addons = registry.addons.filter((item) => item !== addon);
+      await this.removePlacedPacks(serverId, addon, registry);
+      await fs.remove(path.join(this.getExtractedPath(serverId), addonId));
 
-    if (!changed) {
-      return { success: true, changed: false };
-    }
+      const addonsPath = this.getAddonsPath(serverId);
+      const downloadFile = path.resolve(addonsPath, addon.downloadPath ?? '');
+      if (downloadFile.startsWith(addonsPath + path.sep)) {
+        await fs.remove(downloadFile);
+      } else {
+        this.logger.warn(`Skipping unsafe addon download path for ${addonId}: ${addon.downloadPath}`);
+      }
 
-    await this.writeRegistry(serverId, registry);
-    return { success: true, changed: true };
+      await this.writeRegistry(serverId, registry);
+      return { success: true, usedIn, levelName: live };
+    });
+  }
+
+  // For cleared server data: the shelf stays installed, so its files go back.
+  async restoreShelfFiles(serverId: string) {
+    await this.requireServer(serverId);
+    return this.locked(serverId, async () => {
+      const registry = await this.readRegistryStrict(serverId);
+      for (const addon of registry.addons) await this.placeAddon(serverId, registry, addon);
+      if (registry.addons.length) await this.writeRegistry(serverId, registry);
+      return { success: true };
+    });
   }
 
   private async importStoredArchive(
@@ -333,6 +354,10 @@ export class BedrockAddonsService {
       providerFileId?: number;
     },
   ) {
+    return this.locked(serverId, () => this.unpackArchive(serverId, payload));
+  }
+
+  private async unpackArchive(serverId: string, payload: Parameters<BedrockAddonsService['importStoredArchive']>[1]) {
     this.ensureArchiveExtension(payload.fileName);
 
     const addonId = this.createAddonId();
@@ -347,21 +372,20 @@ export class BedrockAddonsService {
       const manifests = await this.findAddonManifests(unpackedDir);
 
       if (manifests.length === 0) {
-        throw new BadRequestException('The addon does not contain a valid Bedrock manifest.json');
+        throw new BadRequestException('The add-on does not contain a valid Bedrock manifest.json');
       }
 
       const packs = await this.persistAddonPacks(extractedDir, unpackedDir, manifests);
       if (packs.length === 0) {
-        throw new BadRequestException('No behavior or resource packs were found in the addon');
+        throw new BadRequestException('No behavior or resource packs were found in the add-on');
       }
 
-      const registry = await this.readRegistry(serverId);
+      const registry = await this.readRegistryStrict(serverId);
       const addon: BedrockAddonRecord = {
         id: addonId,
         name: this.resolveAddonName(payload.displayName, packs),
         source: payload.source,
         fileName: payload.fileName,
-        enabled: false,
         createdAt: new Date().toISOString(),
         downloadPath: path.relative(this.getAddonsPath(serverId), payload.downloadPath),
         packs,
@@ -369,8 +393,16 @@ export class BedrockAddonsService {
         providerFileId: payload.providerFileId,
       };
 
-      registry.addons.push(addon);
-      await this.writeRegistry(serverId, registry);
+      try {
+        await this.placeAddon(serverId, registry, addon);
+        // A new shelf has nothing from before to move.
+        if (!registry.addons.length) registry.version = REGISTRY_VERSION;
+        registry.addons.push(addon);
+        await this.writeRegistry(serverId, registry);
+      } catch (error) {
+        await this.removePlacedPacks(serverId, addon, registry);
+        throw error;
+      }
 
       return { success: true, addon };
     } catch (error) {
@@ -508,7 +540,7 @@ export class BedrockAddonsService {
       const header = content?.header;
       const modules = Array.isArray(content?.modules) ? content.modules : [];
       const uuid = typeof header?.uuid === 'string' ? header.uuid.trim() : '';
-      const version = this.normalizePackVersion(header?.version);
+      const version = versionOf(header?.version);
       const name = typeof header?.name === 'string' && header.name.trim() ? header.name.trim() : path.basename(path.dirname(manifestPath));
 
       // The uuid names directories on disk, so anything but a real UUID is refused.
@@ -534,224 +566,110 @@ export class BedrockAddonsService {
     }
   }
 
-  private normalizePackVersion(version: unknown): number[] {
-    if (Array.isArray(version)) {
-      const normalized = version
-        .map((value) => Number.parseInt(String(value), 10))
-        .filter((value) => Number.isFinite(value));
-      return normalized.length === 3 ? normalized : [];
-    }
-
-    if (typeof version === 'string') {
-      const normalized = version
-        .split('.')
-        .map((value) => Number.parseInt(value, 10))
-        .filter((value) => Number.isFinite(value));
-      return normalized.length === 3 ? normalized : [];
-    }
-
-    return [];
+  // One change to a server's shelf or worlds at a time, on a registry that has been moved to per world.
+  private locked<T>(serverId: string, operation: () => Promise<T>): Promise<T> {
+    const run = (this.queues.get(serverId) ?? Promise.resolve()).then(() =>
+      withFileMutation(this.SERVERS_DIR, serverId, async () => {
+        await this.migrate(serverId);
+        return operation();
+      }),
+    );
+    this.queues.set(serverId, run.catch(() => {}));
+    return run;
   }
 
-  private async syncAddonState(serverId: string, registry: BedrockAddonRegistry, targetLevel?: string): Promise<string> {
-    const mcDataPath = this.getMcDataPath(serverId);
-    const behaviorPath = path.join(mcDataPath, 'behavior_packs');
-    const resourcePath = path.join(mcDataPath, 'resource_packs');
-    // mc-data is writable from the game container, which can plant links there.
-    await assertContained(mcDataPath, behaviorPath);
-    await assertContained(mcDataPath, resourcePath);
-    await fs.ensureDir(behaviorPath);
-    await fs.ensureDir(resourcePath);
+  // Once: the server-wide `enabled` goes, and every shelf add-on gets its files. No world's lists change.
+  private async migrate(serverId: string) {
+    const registry = await this.readRegistryStrict(serverId).catch(() => null);
+    if (!registry?.addons.length || registry.version >= REGISTRY_VERSION) return;
 
-    const managedBehaviorUuids = new Set<string>();
-    const managedResourceUuids = new Set<string>();
-
+    const mcData = this.getMcDataPath(serverId);
+    const installed = await findPacks(mcData);
     for (const addon of registry.addons) {
-      for (const pack of addon.packs) {
-        if (pack.kind === 'behavior') {
-          managedBehaviorUuids.add(pack.uuid);
-        } else {
-          managedResourceUuids.add(pack.uuid);
-        }
-      }
-    }
-
-    const levelName = targetLevel ?? await this.resolveLevelName(serverId);
-    const worldPath = path.join(mcDataPath, 'worlds', levelName);
-    const behaviorFile = path.join(worldPath, 'world_behavior_packs.json');
-    const resourceFile = path.join(worldPath, 'world_resource_packs.json');
-    // Against mc-data, not `worlds`: the container can turn `worlds` itself into a link.
-    await assertContained(mcDataPath, behaviorFile);
-    await assertContained(mcDataPath, resourceFile);
-    await fs.ensureDir(worldPath);
-
-    const enabledAddons = registry.addons.filter((addon) => addon.enabled);
-    const behaviorEntries = enabledAddons.flatMap((addon) => addon.packs.filter((pack) => pack.kind === 'behavior').map((pack) => this.createPackReference(pack)));
-    const resourceEntries = enabledAddons.flatMap((addon) => addon.packs.filter((pack) => pack.kind === 'resource').map((pack) => this.createPackReference(pack)));
-
-    await this.replaceFromStaging(mcDataPath, async (staging) => {
-      // Target to staged replacement; a target without one is only removed.
-      const swaps = new Map<string, string | undefined>();
-
-      for (const addon of registry.addons) {
+      // An enabled add-on's folders named by uuid were the panel's own copies.
+      if (addon.enabled) {
         for (const pack of addon.packs) {
-          const targetBase = pack.kind === 'behavior' ? behaviorPath : resourcePath;
-          const targetPath = path.join(targetBase, pack.uuid);
-          // A uuid is one folder name, and a rename moves a planted link, not what it points to.
-          const isFolderName = PACK_UUID_PATTERN.test(pack.uuid);
-
-          if (!addon.enabled) {
-            if (isFolderName && !swaps.has(targetPath)) swaps.set(targetPath, undefined);
-            continue;
-          }
-
-          if (!isFolderName) await assertContained(targetBase, targetPath);
-          const stagedPath = path.join(staging, `pack-${swaps.size}`);
-          await fs.copy(path.join(this.getExtractedPath(serverId), addon.id, pack.relativePath), stagedPath);
-          swaps.set(targetPath, stagedPath);
+          if (installed.some((found) => found.kind === pack.kind && found.folder === pack.uuid && found.uuid === pack.uuid.toLowerCase())) pack.folder = pack.uuid;
         }
       }
-
-      for (const [file, managedUuids, entries] of [
-        [behaviorFile, managedBehaviorUuids, behaviorEntries],
-        [resourceFile, managedResourceUuids, resourceEntries],
-      ] as const) {
-        const stagedFile = path.join(staging, path.basename(file));
-        await fs.writeJson(stagedFile, await this.mergeWorldPackEntries(file, managedUuids, entries), { spaces: 2 });
-        swaps.set(await this.resolveLink(file), stagedFile);
-      }
-
-      return swaps;
-    });
-
-    return levelName;
-  }
-
-  // Built in a staging folder inside mc-data, then renamed into place, so a failure leaves what exists as it was.
-  private async replaceFromStaging(mcDataPath: string, build: (staging: string) => Promise<Map<string, string | undefined>>) {
-    const staging = await fs.mkdtemp(path.join(mcDataPath, '.addon-staging-'));
-    const moved: Array<[string, string]> = [];
-    const move = async (from: string, to: string) => {
-      await fs.rename(from, to);
-      moved.push([from, to]);
-    };
-
-    try {
-      let replaced = 0;
-      for (const [target, staged] of await build(staging)) {
-        if (await fs.lstat(target).then(() => true, () => false)) await move(target, path.join(staging, `old-${replaced++}`));
-        if (staged) await move(staged, target);
-      }
-    } catch (error) {
-      // If undoing fails too, the staging folder is kept: it holds what was moved out.
-      for (const [from, to] of moved.reverse()) await fs.rename(to, from);
-      await fs.remove(staging);
-      throw error;
+      delete addon.enabled;
     }
 
-    await fs.remove(staging);
-  }
-
-  // A deleted pack is no longer managed, so no later switch would take its entries out of a world.
-  private async removePacksFromWorlds(serverId: string, deleted: BedrockAddonRecord, addons: BedrockAddonRecord[]) {
-    const kept = new Set(addons.filter((addon) => addon !== deleted).flatMap((addon) => addon.packs.map((pack) => `${pack.kind}:${pack.uuid}`)));
-    const gone = deleted.packs.filter((pack) => !kept.has(`${pack.kind}:${pack.uuid}`));
-    if (gone.length === 0) return;
-
-    const mcDataPath = this.getMcDataPath(serverId);
-    const worldsPath = path.join(mcDataPath, 'worlds');
-    await assertContained(mcDataPath, worldsPath);
-    if (!await fs.pathExists(worldsPath)) return;
-    const worlds = (await fs.readdir(worldsPath, { withFileTypes: true })).filter((entry) => entry.isDirectory());
-
-    await this.replaceFromStaging(mcDataPath, async (staging) => {
-      const swaps = new Map<string, string>();
-
-      for (const world of worlds) {
-        for (const kind of ['behavior', 'resource'] as const) {
-          const file = path.join(worldsPath, world.name, `world_${kind}_packs.json`);
-          const contained = await assertContained(mcDataPath, file).then(() => true, () => false);
-          if (!contained) {
-            this.logger.warn(`Leaving a pack list that links outside mc-data: ${file}`);
-            continue;
-          }
-
-          const entries = await fs.readJson(file).catch(() => null);
-          if (!Array.isArray(entries)) continue;
-          const remaining = entries.filter((entry) => !gone.some((pack) => pack.kind === kind && pack.uuid === entry?.pack_id));
-          if (remaining.length === entries.length) continue;
-
-          const stagedFile = path.join(staging, `list-${swaps.size}`);
-          await fs.writeJson(stagedFile, remaining, { spaces: 2 });
-          swaps.set(await this.resolveLink(file), stagedFile);
-        }
-      }
-
-      return swaps;
-    });
-  }
-
-  // A rename onto a link would replace the link, where a write goes through it.
-  private resolveLink(file: string): Promise<string> {
-    return fs.realpath(file).catch(() => file);
-  }
-
-  private async shouldSyncWorldPacks(serverId: string, levelName: string) {
-    const worldPath = path.join(this.getMcDataPath(serverId), 'worlds', levelName);
-    const behaviorFile = path.join(worldPath, 'world_behavior_packs.json');
-    const resourceFile = path.join(worldPath, 'world_resource_packs.json');
-
-    return !await fs.pathExists(behaviorFile) || !await fs.pathExists(resourceFile);
-  }
-
-  private createPackReference(pack: BedrockAddonPack) {
-    return {
-      pack_id: pack.uuid,
-      version: pack.version,
-    };
-  }
-
-  private async mergeWorldPackEntries(
-    filePath: string,
-    managedUuids: Set<string>,
-    nextEntries: Array<{ pack_id: string; version: number[] }>,
-  ) {
-    const existing = await this.readWorldPackEntries(filePath);
-    const preserved = existing.filter((entry) => !managedUuids.has(entry.pack_id));
-    // Managed packs first, in registry priority order; manually installed packs keep lower priority
-    return [...nextEntries, ...preserved];
-  }
-
-  private async readWorldPackEntries(filePath: string): Promise<Array<{ pack_id: string; version: number[] }>> {
-    if (!await fs.pathExists(filePath)) {
-      return [];
+    let complete = true;
+    for (const addon of registry.addons) {
+      await this.placeAddon(serverId, registry, addon).catch((error) => {
+        complete = false;
+        this.logger.error(`Could not place the files of add-on "${addon.name}" on server ${serverId}`, error as Error);
+      });
     }
+    // Without the version, the files that are missing are tried again.
+    if (complete) registry.version = REGISTRY_VERSION;
+    await this.writeRegistry(serverId, registry);
+  }
 
-    try {
-      const content = await fs.readJson(filePath);
-      if (!Array.isArray(content)) {
-        return [];
-      }
+  private ownedFolders(addons: BedrockAddonRecord[]) {
+    return new Set(addons.flatMap((addon) => addon.packs.filter((pack) => pack.folder).map((pack) => `${pack.kind}/${pack.folder}`)));
+  }
 
-      // Entries are returned whole: one added by hand may carry more, such as a subpack.
-      return content.filter((entry) => typeof entry?.pack_id === 'string' && Array.isArray(entry?.version));
-    } catch {
-      return [];
+  // The same version already there by hand, under any folder name, gets no second copy.
+  private async placeAddon(serverId: string, registry: BedrockAddonRegistry, addon: BedrockAddonRecord) {
+    const mcData = this.getMcDataPath(serverId);
+
+    for (const pack of addon.packs) {
+      // The uuid becomes a folder name.
+      if (!PACK_UUID_PATTERN.test(pack.uuid)) continue;
+      const wanted = listKey(pack.kind, pack.uuid, pack.version);
+      const installed = (await findPacks(mcData)).filter((found) => listKey(found.kind, found.uuid, found.version) === wanted);
+      if (pack.folder && installed.some((found) => found.folder === pack.folder)) continue;
+
+      delete pack.folder;
+      const owned = this.ownedFolders([...registry.addons, addon]);
+      if (installed.some((found) => !owned.has(`${pack.kind}/${found.folder}`))) continue;
+
+      pack.folder = installed[0]?.folder
+        ?? await addPackFolder(mcData, this.getAddonsPath(serverId), pack.kind, path.join(this.getExtractedPath(serverId), addon.id, pack.relativePath), [pack.uuid, `${pack.uuid}_${pack.version.join('.')}`]);
     }
   }
 
-  private ensureNoUuidConflict(addons: BedrockAddonRecord[], targetAddon: BedrockAddonRecord) {
-    const targetUuids = new Set(targetAddon.packs.map((pack) => `${pack.kind}:${pack.uuid}`));
-    const conflictingAddon = addons.find((addon) => {
-      if (addon.id === targetAddon.id || !addon.enabled) {
-        return false;
-      }
-      return addon.packs.some((pack) => targetUuids.has(`${pack.kind}:${pack.uuid}`));
-    });
-
-    if (conflictingAddon) {
-      throw new BadRequestException(`Addon UUID conflict with already enabled addon "${conflictingAddon.name}"`);
+  // `registry` no longer holds the add-on; a folder another one shares stays.
+  private async removePlacedPacks(serverId: string, addon: BedrockAddonRecord, registry: BedrockAddonRegistry) {
+    const shared = this.ownedFolders(registry.addons.filter((item) => item !== addon));
+    for (const pack of addon.packs) {
+      if (!pack.folder || shared.has(`${pack.kind}/${pack.folder}`)) continue;
+      const removed = await removePackFolder(this.getMcDataPath(serverId), pack.kind, pack.folder, pack.uuid);
+      if (!removed) this.logger.warn(`Leaving ${pack.kind}_packs/${pack.folder}: it no longer holds the pack the panel put there`);
     }
+  }
+
+  private shelfOf(registry: BedrockAddonRegistry): ShelfAddon[] {
+    return registry.addons.map(({ id, packs }) => ({ id, packs: packs.map(({ uuid, kind, version }) => ({ uuid, kind, version })) }));
+  }
+
+  // List keys of the packs a world carries inside its own folder: no add-on action removes those.
+  private async carriedKeys(mcData: string, world: string): Promise<Set<string>> {
+    const packs = await findPacks(mcData, path.join(mcData, 'worlds', world));
+    return new Set(packs.flatMap((pack) => listKey(pack.kind, pack.uuid, pack.version) ?? []));
+  }
+
+  // Both ways of removing only ever filter, so the lengths tell.
+  private differs(before: WorldPackLists, after: WorldPackLists) {
+    return PACK_KINDS.some((kind) => after[kind].length !== before[kind].length);
+  }
+
+  private async worldsOf(mcData: string, live: string) {
+    const worlds = await listWorlds(mcData);
+    return [live, ...worlds.filter((name) => name !== live)];
+  }
+
+  private pickWorld(worlds: string[], name: string) {
+    if (!worlds.includes(name)) throw new NotFoundException('This server has no world with that name');
+    return name;
+  }
+
+  private findAddon(registry: BedrockAddonRegistry, addonId: string) {
+    const addon = registry.addons.find((item) => item.id === addonId);
+    if (!addon) throw new NotFoundException('Add-on not found');
+    return addon;
   }
 
   private async readRegistry(serverId: string): Promise<BedrockAddonRegistry> {
@@ -767,21 +685,26 @@ export class BedrockAddonsService {
     if (!Array.isArray(content?.addons)) {
       throw new Error('registry.json has no list of addons');
     }
-    return { addons: content.addons };
+    return { addons: content.addons, version: content.version };
   }
 
   private async writeRegistry(serverId: string, registry: BedrockAddonRegistry) {
     await fs.writeJson(this.getRegistryPath(serverId), registry, { spaces: 2 });
   }
 
-  private async ensureServerDirectories(serverId: string) {
+  // Returns the live world. The config is the truth: server.properties names the old one until a restart.
+  private async requireServer(serverId: string): Promise<string> {
     this.validateServerId(serverId);
-    await this.ensureBedrockServer(serverId);
-
-    const serverPath = this.getServerPath(serverId);
-    if (!await fs.pathExists(serverPath)) {
+    const config = await this.ensureBedrockServer(serverId);
+    if (!await fs.pathExists(this.getServerPath(serverId))) {
       throw new NotFoundException('Server not found');
     }
+    const configured = config.worldLevelName;
+    return configured && isFolderName(configured) ? configured : this.resolveLevelName(serverId);
+  }
+
+  private async ensureServerDirectories(serverId: string) {
+    await this.requireServer(serverId);
 
     await fs.ensureDir(this.getAddonsPath(serverId));
     await fs.ensureDir(this.getDownloadsPath(serverId));
@@ -797,8 +720,9 @@ export class BedrockAddonsService {
     }
 
     if (config.edition !== 'BEDROCK') {
-      throw new BadRequestException('Bedrock addons are only available for Bedrock servers');
+      throw new BadRequestException('Bedrock add-ons are only available for Bedrock servers');
     }
+    return config;
   }
 
   private getCurseForgeClient(apiKey: string): AxiosInstance {
@@ -881,7 +805,7 @@ export class BedrockAddonsService {
     });
     const file = this.pickImportableFile(filesResponse.data?.data || []);
     if (!file) {
-      throw new BadRequestException('No importable addon archive was found in CurseForge');
+      throw new BadRequestException('No importable add-on archive was found in CurseForge');
     }
 
     return file;
@@ -923,23 +847,8 @@ export class BedrockAddonsService {
   }
 
   private async resolveLevelName(serverId: string) {
-    const serverPropertiesPath = path.join(this.getMcDataPath(serverId), 'server.properties');
-    if (!await fs.pathExists(serverPropertiesPath)) {
-      return this.resolveFallbackLevelName(serverId);
-    }
-
-    const content = await fs.readFile(serverPropertiesPath, 'utf8');
-    const levelLine = content
-      .split('\n')
-      .map((line) => line.trim())
-      .find((line) => line.startsWith('level-name='));
-
-    if (!levelLine) {
-      return this.resolveFallbackLevelName(serverId);
-    }
-
+    const value = await readLevelName(this.getMcDataPath(serverId));
     // server.properties is written by the game container, so the name must stay one path segment.
-    const value = levelLine.slice('level-name='.length).trim();
     return value && value !== '..' && path.basename(value) === value && !value.includes('\\') ? value : this.resolveFallbackLevelName(serverId);
   }
 

@@ -27,6 +27,7 @@ Every server has one page, with its tabs grouped the same way as the sidebar:
 | ---------------- | -------------------------------------------------------------------- |
 | Java & Bedrock   | Both Minecraft editions supported                                    |
 | Multiple servers | Run as many as hardware allows, isolated containers                  |
+| Bedrock worlds   | Add, play and download worlds; add-ons are on or off per world ([Worlds](/worlds#bedrock-worlds), [Add-ons](/mods-plugins#bedrock-addons)) |
 | All server types | Vanilla, Paper, Forge, Neoforge, Fabric, Purpur, GTNH, CurseForge, Modrinth and Feed The Beast (FTB) modpacks |
 | Any version      | 1.8 to latest, snapshots included                                    |
 | Templates        | Pre-configured: Survival, Creative, SkyBlock, PvP, Bedrock presets, and Paper cross-play |

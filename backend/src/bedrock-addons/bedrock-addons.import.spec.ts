@@ -34,7 +34,7 @@ const buildZip = (entries: Record<string, Buffer>) => {
 
 const upload = (name: string, buffer: Buffer) => ({ originalname: name, buffer }) as Express.Multer.File;
 
-describe('BedrockAddonsService import and sync', () => {
+describe('BedrockAddonsService import', () => {
   let tempDir: string;
   let service: BedrockAddonsService;
   let getServerConfig: jest.Mock;
@@ -104,7 +104,7 @@ describe('BedrockAddonsService import and sync', () => {
       const result = await service.importUploadedAddon('bed', upload('My Addon!.mcaddon', buffer));
 
       expect(result.success).toBe(true);
-      expect(result.addon).toMatchObject({ name: 'behavior bp-1', source: 'upload', fileName: 'My-Addon-.mcaddon', enabled: false, downloadPath: path.join('downloads', 'My-Addon-.mcaddon') });
+      expect(result.addon).toMatchObject({ name: 'behavior bp-1', source: 'upload', fileName: 'My-Addon-.mcaddon', downloadPath: path.join('downloads', 'My-Addon-.mcaddon') });
       expect(result.addon.packs.map((pack) => `${pack.kind}:${pack.uuid}`)).toEqual([`behavior:${uid('bp-1')}`, `resource:${uid('rp-1')}`]);
       expect(await fs.pathExists(path.join(serverDir(), 'addons', 'extracted', result.addon.id, 'behavior_packs', uid('bp-1'), 'scripts', 'main.js'))).toBe(true);
       expect(await fs.pathExists(path.join(serverDir(), 'addons', 'extracted', result.addon.id, 'unpacked'))).toBe(false);
@@ -146,76 +146,38 @@ describe('BedrockAddonsService import and sync', () => {
     });
   });
 
-  describe('enable, disable and sync', () => {
+  describe('install and toggle', () => {
     const importPacks = async (uuid: string, label = uuid) =>
       service.importUploadedAddon(
         'bed',
         upload(`${label}.zip`, buildZip({ 'bp/manifest.json': manifest('behavior', `bp-${uuid}`), 'rp/manifest.json': manifest('resource', `rp-${uuid}`) })),
       );
-
-    it('copies enabled packs into mc-data and writes the world pack files', async () => {
-      await fs.writeFile(path.join(mcData(), 'server.properties'), 'motd=x\nlevel-name=Survival World\n');
-      const worldDir = path.join(mcData(), 'worlds', 'Survival World');
-      await fs.ensureDir(worldDir);
-      await fs.writeJson(path.join(worldDir, 'world_behavior_packs.json'), [{ pack_id: 'manual', version: [1, 0, 0] }, { bogus: true }]);
-      await fs.writeFile(path.join(worldDir, 'world_resource_packs.json'), 'not json');
-
-      const { addon } = await importPacks('one');
-      const enabled = await service.setAddonEnabled('bed', addon.id, true);
-
-      expect(enabled.levelName).toBe('Survival World');
-      expect(await fs.pathExists(path.join(mcData(), 'behavior_packs', uid('bp-one'), 'manifest.json'))).toBe(true);
-      expect(await fs.readJson(path.join(worldDir, 'world_behavior_packs.json'))).toEqual([
-        { pack_id: uid('bp-one'), version: [1, 0, 0] },
-        { pack_id: 'manual', version: [1, 0, 0] },
-      ]);
-      expect(await fs.readJson(path.join(worldDir, 'world_resource_packs.json'))).toEqual([{ pack_id: uid('rp-one'), version: [1, 0, 0] }]);
-
-      const disabled = await service.setAddonEnabled('bed', addon.id, false);
-      expect(disabled.addon.enabled).toBe(false);
-      expect(await fs.pathExists(path.join(mcData(), 'behavior_packs', uid('bp-one')))).toBe(false);
-      expect(await fs.readJson(path.join(worldDir, 'world_behavior_packs.json'))).toEqual([{ pack_id: 'manual', version: [1, 0, 0] }]);
-    });
-
-    it('rejects unknown addons and uuid conflicts with enabled addons', async () => {
-      await expect(service.setAddonEnabled('bed', 'nope', true)).rejects.toThrow(NotFoundException);
-
-      const first = await importPacks('same', 'first');
-      const second = await importPacks('same', 'second');
-      await service.setAddonEnabled('bed', first.addon.id, true);
-      await expect(service.setAddonEnabled('bed', second.addon.id, true)).rejects.toThrow(/UUID conflict/);
-    });
-
-    it('listAddons syncs world packs when the world files are missing', async () => {
-      const { addon } = await importPacks('list');
-      await service.setAddonEnabled('bed', addon.id, true);
-      await fs.remove(path.join(mcData(), 'worlds', 'world', 'world_behavior_packs.json'));
-
-      const listed = await service.listAddons('bed');
-
-      expect(listed.levelName).toBe('world');
-      expect(listed.addons[0].enabled).toBe(true);
-      expect(await fs.pathExists(path.join(mcData(), 'worlds', 'world', 'world_behavior_packs.json'))).toBe(true);
-    });
-
-    it('refuses to sync through links the game container planted in mc-data', async () => {
+    const outsideDir = async () => {
       const outside = path.join(serverDir(), 'outside');
       await fs.ensureDir(outside);
-      await fs.remove(path.join(mcData(), 'behavior_packs'));
+      return outside;
+    };
+
+    it('rejects unknown addons', async () => {
+      await expect(service.setAddonEnabled('bed', 'nope', true)).rejects.toThrow(NotFoundException);
+      await expect(service.deleteAddon('bed', 'nope')).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuses to place packs through a link the game container planted, and installs nothing', async () => {
+      const outside = await outsideDir();
       await fs.symlink(outside, path.join(mcData(), 'behavior_packs'));
 
-      const { addon } = await importPacks('link');
-      await expect(service.setAddonEnabled('bed', addon.id, true)).rejects.toThrow('Invalid path');
+      await expect(importPacks('link')).rejects.toThrow('Invalid path');
       expect(await fs.readdir(outside)).toEqual([]);
+      expect((await service.listAddons('bed')).addons).toEqual([]);
+      expect(await fs.readdir(path.join(serverDir(), 'addons', 'extracted'))).toEqual([]);
     });
 
     it('refuses to write world pack files through a linked worlds folder', async () => {
-      const outside = path.join(serverDir(), 'outside');
-      await fs.ensureDir(outside);
-      await fs.remove(path.join(mcData(), 'worlds'));
+      const { addon } = await importPacks('worlds-link');
+      const outside = await outsideDir();
       await fs.symlink(outside, path.join(mcData(), 'worlds'));
 
-      const { addon } = await importPacks('worlds-link');
       await expect(service.setAddonEnabled('bed', addon.id, true)).rejects.toThrow('Invalid path');
       expect(await fs.readdir(outside)).toEqual([]);
     });
@@ -230,15 +192,13 @@ describe('BedrockAddonsService import and sync', () => {
       expect(await fs.pathExists(path.join(serverDir(), '..', '..', 'outside'))).toBe(false);
     });
 
-    it('deleteAddon rejects unknown addons', async () => {
-      await expect(service.deleteAddon('bed', 'nope')).rejects.toThrow(NotFoundException);
-    });
-
-    it('treats a malformed registry as empty', async () => {
-      await fs.ensureDir(path.join(serverDir(), 'addons'));
-      await fs.writeFile(path.join(serverDir(), 'addons', 'registry.json'), '{broken');
+    it('lists a malformed registry as empty and refuses to overwrite it', async () => {
+      const file = path.join(serverDir(), 'addons', 'registry.json');
+      await fs.outputFile(file, '{broken');
       expect((await service.listAddons('bed')).addons).toEqual([]);
-      await fs.writeJson(path.join(serverDir(), 'addons', 'registry.json'), { addons: 'nope' });
+      await expect(importPacks('over')).rejects.toThrow();
+      expect(await fs.readFile(file, 'utf8')).toBe('{broken');
+      await fs.writeJson(file, { addons: 'nope' });
       expect((await service.listAddons('bed')).addons).toEqual([]);
     });
   });
@@ -341,8 +301,8 @@ describe('BedrockAddonsService import and sync', () => {
 
       expect(axios.get).toHaveBeenCalledWith('https://cdn.example/cf.mcaddon', expect.objectContaining({ responseType: 'arraybuffer' }));
       expect(result.addon).toMatchObject({ source: 'curseforge', providerProjectId: '42', providerFileId: 77, fileName: 'cf-pack.mcaddon' });
-      const registry = await fs.readJson(path.join(serverDir(), 'addons', 'registry.json'));
-      expect(registry.addons[0].enabled).toBe(true);
+      // Asked for at import: on in the live world.
+      expect((await service.listAddons('bed')).addons[0].on).toBe(true);
     });
 
     it('imports the latest importable file, falling back to the files listing', async () => {

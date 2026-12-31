@@ -24,7 +24,7 @@ Manage mods for Java Edition and addons for Bedrock Edition from the same Minepa
 | Edition     | Platforms / Sources                    | Automation                                  |
 | ----------- | -------------------------------------- | ------------------------------------------- |
 | **Java**    | Modrinth, CurseForge, Spiget           | ✅ Automatic                                |
-| **Bedrock** | Upload `.mcaddon` / `.mcpack` / `.zip`, CurseForge | ✅ Import, enable/disable, sync to world |
+| **Bedrock** | Upload `.mcaddon` / `.mcpack` / `.zip`, CurseForge | ✅ Import, turn on or off per world |
 
 Where to add them depends on the server type:
 
@@ -781,20 +781,22 @@ Minepanel now includes an **Addons** tab for Bedrock servers with two sources:
 - **Manual upload** of `.mcaddon`, `.mcpack`, or `.zip`
 - **CurseForge import** using your configured API key
 
-Downloaded addon files are stored under `servers/<server-id>/addons/` and Minepanel syncs enabled packs into `mc-data/behavior_packs/` and `mc-data/resource_packs/`.
+Downloaded addon files are stored under `servers/<server-id>/addons/`. Installing an addon also puts its packs in `mc-data/behavior_packs/` and `mc-data/resource_packs/`, where they stay until the addon is deleted. The same version of a pack that is already there under any folder name (copied by hand) is used as it is: no second copy is made, and it is never deleted.
 
-When you enable an addon, Minepanel also updates:
+Each world has its own addons. Which ones a world uses is what its own two files say:
 
-- `worlds/<level-name>/world_behavior_packs.json`
-- `worlds/<level-name>/world_resource_packs.json`
+- `worlds/<world>/world_behavior_packs.json`
+- `worlds/<world>/world_resource_packs.json`
 
-Switching worlds in the **Worlds** tab does the same for the world you pick, before the server restarts. If the addons or their list cannot be read or applied, the world is not switched and your packs stay as they were. Deleting an addon takes it out of every world of the server; packs you added by hand stay.
+An entry counts only at the exact version: Bedrock loads no other. Turning an add-on on or off changes those two files of the one world you pick, and keeps every entry that is not from an installed add-on; turning on another version replaces the old entry. Switching worlds in the **Worlds** tab changes no world's files. A list that cannot be read is never rewritten. Deleting an add-on names the worlds that use it first, and takes it out of them once you confirm; while any world's list cannot be read, nothing is deleted.
+
+A world can carry a pack inside its own folder, as a downloaded world does. No add-on action removes that one: its switch is off limits in that world, and deleting the add-on leaves the world as it is.
 
 ```mermaid
 flowchart LR
     U["Upload or<br/>CurseForge"] --> S["addons/"]
-    S -->|"Enable"| P["behavior_packs/<br/>resource_packs/"]
-    P --> W["World pack JSON"]
+    S -->|"Install"| P["behavior_packs/<br/>resource_packs/"]
+    P -->|"Turn on for a world"| W["That world's pack JSON"]
     W -->|"Restart"| G["In game"]
 ```
 
@@ -830,20 +832,13 @@ You can:
 
 If you use CurseForge, configure your API key first in **Settings**.
 
-#### 3. Enable the Addon
+#### 3. Turn It On for a World
 
-Imported addons are stored first, then you can enable or disable each one from the list.
-
-When enabled, Minepanel:
-
-- Extracts and registers pack metadata from each `manifest.json`
-- Copies behavior packs into `mc-data/behavior_packs/<uuid>/`
-- Copies resource packs into `mc-data/resource_packs/<uuid>/`
-- Rebuilds the world pack JSON files for the active Bedrock world
+Pick a world at the top of the tab (the one being played is picked for you), then use the addon's switch. Each addon also lists the worlds it is used in.
 
 #### 4. Restart the Server
 
-Restart the server to apply the enabled addons.
+A running server reads the live world's lists at its next start.
 
 If you want clients to be forced to download enabled **resource packs**, also enable `TEXTUREPACK_REQUIRED` or set it from the **Bedrock** settings tab.
 
@@ -862,41 +857,26 @@ Players will be prompted to download resource packs when connecting.
 
 ### Addon Priority
 
-When two addons modify the same content, their order decides which one wins. The **Addons** tab lets you reorder installed addons just like the pack screen in vanilla Minecraft:
-
-- **Drag** an addon by its handle, or use the **up/down arrows**.
-- The addon at the **top of the list has the highest priority** and overrides the packs below it.
-- Each card shows its current priority (`#1`, `#2`, ...).
-
-When you change the order, Minepanel rewrites the world pack files for the active world:
-
-- `worlds/<level-name>/world_behavior_packs.json`
-- `worlds/<level-name>/world_resource_packs.json`
-
-Managed addon packs are written first, in priority order. Packs you installed manually (outside the Addons tab) are preserved after them, with lower priority.
-
-::: tip
-Restart the server after reordering so the new priority takes effect in-game. Priority applies to the active world only.
-:::
+When two addons change the same content, the one listed first in the world's pack files wins. An addon is added at the top when it is turned on, so the last one turned on wins. To change the order, turn an addon off and on again.
 
 ### Example: Installing One Player Sleep
 
 1. Open the server's **Addons** tab
 2. Upload `ops.mcaddon` or import it from a supported source
 3. Wait for Minepanel to detect the contained behavior/resource packs
-4. Click **Enable** on the addon
+4. Pick a world and switch the addon on
 5. Restart the server
 
 ### Troubleshooting Bedrock Addons
 
 | Issue                         | Solution |
 | ----------------------------- | -------- |
-| `Pack Stack - None` in Bedrock logs | Check `world_behavior_packs.json` / `world_resource_packs.json` in the active world and restart after enabling addons |
-| Addon appears enabled but has no gameplay effect | Verify you imported the **BP** companion and not only the RP |
+| `Pack Stack - None` in Bedrock logs | Check `world_behavior_packs.json` / `world_resource_packs.json` in the active world and restart after turning addons on |
+| Addon is on but has no gameplay effect | Verify you imported the **BP** companion and not only the RP |
 | Version error                 | Verify the addon contains a valid `manifest.json` |
 | Resource pack not downloading | Set `TEXTUREPACK_REQUIRED: "true"` |
 | Pack conflicts                | Check for duplicate UUIDs |
-| Server data was cleared       | Minepanel keeps downloaded addon files, but applied runtime packs are reset. Re-enable the addons you want to use again |
+| Server data was cleared       | Installed addons stay and their packs are put back; turn them on for the new worlds |
 
 ### Notes About Server Data Reset
 
@@ -904,9 +884,9 @@ If you use **Clear server data** in Minepanel:
 
 - `mc-data/` is recreated from scratch
 - downloaded addon archives remain in `servers/<server-id>/addons/`
-- previously applied Bedrock addons are marked as inactive to avoid a broken "enabled but not applied" state
+- installed Bedrock addons stay installed, and their packs are put back into the new `mc-data/`
 
-After a reset, go back to **Addons** and enable the packs you want to apply again.
+After a reset, go back to **Addons** and turn on the addons you want for each world.
 
 ---
 

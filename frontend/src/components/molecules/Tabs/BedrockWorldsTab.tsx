@@ -1,6 +1,8 @@
 import { ChangeEvent, FC, useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import { Loader2, Play, Upload } from "lucide-react";
+import { Download, Loader2, Play, Upload } from "lucide-react";
+import { useWorldDownload } from "@/components/molecules/BedrockWorldDownload";
+import { MissingPacksDialog, MissingPacksMark } from "@/components/molecules/BedrockMissingPacks";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +29,9 @@ export const BedrockWorldsTab: FC<BedrockWorldsTabProps> = ({ serverId, running,
   const [uploadError, setUploadError] = useState("");
   const [switching, setSwitching] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<BedrockWorld | null>(null);
+  const [missingIn, setMissingIn] = useState<BedrockWorld | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const download = useWorldDownload(serverId);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -62,6 +66,7 @@ export const BedrockWorldsTab: FC<BedrockWorldsTabProps> = ({ serverId, running,
     try {
       const world = await bedrockWorldsService.import(serverId, file, setProgress);
       mcToast.success(t("bedrockWorldAdded").replace("{name}", titleOf(world)));
+      if (world.missingPacks) setMissingIn(world);
       await load();
     } catch (error) {
       console.error("Error adding a world:", error);
@@ -148,6 +153,7 @@ export const BedrockWorldsTab: FC<BedrockWorldsTabProps> = ({ serverId, running,
                   <h3 className="break-words text-lg font-semibold text-gray-100">{titleOf(world)}</h3>
                   {world.displayName && world.displayName !== world.name && <p className="break-words text-xs text-gray-400">{world.name}</p>}
                 </div>
+                {world.missingPacks && <MissingPacksMark title={titleOf(world)} onOpen={() => setMissingIn(world)} />}
                 {world.selected ? (
                   <Badge className="flex min-h-11 w-full justify-center text-base">{t("bedrockWorldLive")}</Badge>
                 ) : (
@@ -163,11 +169,19 @@ export const BedrockWorldsTab: FC<BedrockWorldsTabProps> = ({ serverId, running,
                     {t("bedrockWorldPlay")}
                   </Button>
                 )}
+                <Button type="button" variant="outline" disabled={busy} onClick={() => download.start(world.name, titleOf(world))} aria-label={`${t("bedrockWorldDownload")}: ${titleOf(world)}`} className="min-h-11 w-full text-base text-gray-100">
+                  <Download aria-hidden="true" className="h-5 w-5" />
+                  {t("bedrockWorldDownload")}
+                </Button>
               </li>
             ))}
           </ul>
         )}
       </CardContent>
+
+      {download.dialog}
+
+      <MissingPacksDialog world={missingIn?.missingPacks ? { title: titleOf(missingIn), packs: missingIn.missingPacks } : null} onClose={() => setMissingIn(null)} />
 
       <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
         <AlertDialogContent className="bg-gray-900 border-gray-700">
