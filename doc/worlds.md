@@ -42,13 +42,24 @@ and marks the one being played.
 - **Play this world** makes it the live one (`LEVEL_NAME`). A running server restarts after a
   confirmation.
 - **Missing packs** marks a world that uses packs the server does not have, such as Marketplace
-  content or another version of an add-on, and lists them; the same list opens right after adding such a world. The server leaves
+  content or another version of an add-on, and lists each one's title, when known, over its ids; the same list opens right after adding such a world. The server leaves
   those packs out, and the world can still be played.
 - **Download** makes a `.mcworld` of the world, with the server's add-ons that the world uses inside
   it, at the versions it names. A world too big to add back, or with an add-on list that cannot be
   read, is not downloaded. For the world being played on a running server the panel first says that the server stops for
   a moment; it does so only when nobody is connected, and starts it again. When someone is playing,
   or the log since the last start cannot say who is, nothing is stopped.
+
+A title comes from the world's own pack history. Whoever runs the panel can name more packs in
+`pack-names.json` in the panel's data folder (`/app/data` in the container), in the shape of that
+history:
+
+```json
+{ "packs": [{ "uuid": "aaaaaaaa-1111-4111-8111-111111111111", "name": "Robot Pals", "version": [1, 0, 0] }] }
+```
+
+`name` is text or a map by locale such as `{ "en_US": "Robot Pals" }`. The panel only reads the file,
+and ignores it when it is missing, over 256 KB or not of this shape.
 
 Anyone with access to the server can add or download a world; no file permission is needed. No single file
 inside the archive may be larger than 64 MB. There is no library, level name field or force copy on

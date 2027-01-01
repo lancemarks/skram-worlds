@@ -32,7 +32,8 @@ export interface ServerPaletteItem {
   field?: string;
   // The field sits in a section simple mode hides, so jumping to it switches modes.
   advanced?: boolean;
-  disabled?: boolean;
+  // Why the entry is off; it is off when this is set.
+  disabledReason?: string;
 }
 
 interface PaletteItem {
@@ -41,7 +42,7 @@ interface PaletteItem {
   icon: LucideIcon;
   group: string;
   keywords?: string;
-  disabled?: boolean;
+  disabledReason?: string;
   // shown only once something is typed, so the list never floods
   searchOnly?: boolean;
   // asked before running; Enter confirms, Esc goes back
@@ -188,7 +189,7 @@ export const CommandPalette: FC = () => {
           icon: item.icon,
           group: item.group ? `${group} · ${item.group}` : group,
           keywords: item.keywords,
-          disabled: item.disabled,
+          disabledReason: item.disabledReason,
           run: () => {
             window.location.hash = item.target;
             setField(item.field ?? null);
@@ -292,7 +293,7 @@ export const CommandPalette: FC = () => {
   };
 
   const select = (item: PaletteItem) => {
-    if (item.disabled) return;
+    if (item.disabledReason) return;
     if (item.confirm) setPending(item);
     else run(item);
   };
@@ -378,18 +379,21 @@ export const CommandPalette: FC = () => {
                   type="button"
                   role="option"
                   aria-selected={index === activeIndex}
-                  disabled={item.disabled}
+                  disabled={!!item.disabledReason}
                   onClick={() => select(item)}
                   onMouseEnter={() => setActiveIndex(index)}
                   className={cn(
                     "flex w-full items-center gap-3 border-2 px-3 py-2 text-left text-sm transition-colors",
                     index === activeIndex ? "border-[var(--mc-frame)] bg-emerald-600/25 text-emerald-300" : "border-transparent text-gray-300 hover:bg-black/40",
-                    item.disabled && "cursor-not-allowed opacity-50",
+                    item.disabledReason && "cursor-not-allowed",
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1 truncate font-minecraft">{item.label}</span>
-                  <span className="shrink-0 text-xs text-gray-500">{item.group}</span>
+                  <Icon className={cn("h-4 w-4 shrink-0", item.disabledReason && "opacity-50")} />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate font-minecraft", item.disabledReason && "opacity-50")}>{item.label}</span>
+                    {item.disabledReason && <span className="block text-xs text-gray-400">{item.disabledReason}</span>}
+                  </span>
+                  <span className={cn("shrink-0 text-xs text-gray-500", item.disabledReason && "opacity-50")}>{item.group}</span>
                 </button>
               );
             })}

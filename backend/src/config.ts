@@ -230,6 +230,7 @@ export default () => ({
     from: process.env.SMTP_FROM,
   },
   serversDir: '/app/servers',
+  dataDir: '/app/data',
   serversHostDir,
   dataHostDir,
   unresolvedHostPaths,

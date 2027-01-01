@@ -8,7 +8,12 @@ export interface BedrockWorld {
   levelName: string;
   displayName?: string;
   selected: boolean;
-  missingPacks?: string[];
+  missingPacks?: MissingPack[];
+}
+
+export interface MissingPack {
+  name?: string;
+  ids: string[];
 }
 
 export type WorldExportRefusal = "confirm" | "players" | "unknown" | "starting" | "busy" | "lists" | "big" | "error";

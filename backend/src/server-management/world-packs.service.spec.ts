@@ -54,7 +54,7 @@ describe('worlds that name packs the server lacks', () => {
   it('names them when the world is imported and in the list, and keeps the world playable', async () => {
     const world = await importWorld(needy);
 
-    expect(world).toMatchObject({ name: 'Robot Bay', missingPacks: ['Robot Pals'] });
+    expect(world).toMatchObject({ name: 'Robot Bay', missingPacks: [{ name: 'Robot Pals', ids: [ROBOTS, ROBOTS_LOOK] }] });
     expect(await service.list('kid')).toEqual([world]);
   });
 
@@ -87,7 +87,7 @@ describe('worlds that name packs the server lacks', () => {
     await addWorld('boats', { 'world_behavior_packs.json': JSON.stringify([{ pack_id: BOATS, version: [2, 0, 0] }]) });
     await fs.outputFile(mcData(...file), manifest(BOATS));
 
-    expect(await missing()).toEqual([[BOATS]]);
+    expect(await missing()).toEqual([[{ ids: [BOATS] }]]);
   });
 
   it('reads no pack list when the caller wants only the worlds', async () => {
@@ -107,7 +107,7 @@ describe('worlds that name packs the server lacks', () => {
     await addWorld('boats', { 'world_resource_packs.json': refs(BOATS) });
     await addWorld('plain', {});
 
-    expect(await missing()).toEqual([[BOATS], undefined]);
+    expect(await missing()).toEqual([[{ ids: [BOATS] }], undefined]);
   });
 
   it('reads the server packs once for the whole list', async () => {
@@ -115,7 +115,7 @@ describe('worlds that name packs the server lacks', () => {
     for (const name of ['one', 'two', 'three']) await addWorld(name, { 'world_behavior_packs.json': refs(ROBOTS, BOATS) });
     const read = jest.spyOn(fsExtra, 'readFile');
 
-    expect(await missing()).toEqual([[BOATS], [BOATS], [BOATS]]);
+    expect(await missing()).toEqual([1, 2, 3].map(() => [{ ids: [BOATS] }]));
     expect(read.mock.calls.filter(([file]) => String(file).endsWith('manifest.json'))).toHaveLength(1);
     read.mockRestore();
   });
@@ -136,7 +136,72 @@ describe('worlds that name packs the server lacks', () => {
     expect(worlds.map(({ name, missingPacks }) => [name, missingPacks])).toEqual([
       ['huge-list', undefined],
       ['linked-list', undefined],
-      ['needy', [ROBOTS]],
+      ['needy', [{ ids: [ROBOTS] }]],
     ]);
+  });
+
+  describe('pack-names.json in the data folder', () => {
+    const namesFile = () => path.join(root, 'pack-names.json');
+    const names = (name: unknown) => JSON.stringify({ packs: [ROBOTS, ROBOTS_LOOK].map((uuid) => ({ uuid, name, version: [1, 0, 18] })) });
+    const unnamed = { 'world_behavior_packs.json': refs(ROBOTS), 'world_resource_packs.json': refs(ROBOTS_LOOK) };
+    const byId = [{ ids: [ROBOTS] }, { ids: [ROBOTS_LOOK] }];
+    const titled = [{ name: 'Robot Pals', ids: [ROBOTS, ROBOTS_LOOK] }];
+
+    it.each([
+      ['a title', 'Robot Pals'],
+      ['a title by locale', { de_DE: 'Roboter', en_US: 'Robot Pals' }],
+    ])('gives %s in the list and on import', async (_case, name) => {
+      await fs.writeFile(namesFile(), names(name));
+
+      const world = await importWorld({ 'level.dat': 'dat', ...unnamed });
+
+      expect(world.missingPacks).toEqual(titled);
+      expect(await missing()).toEqual([titled]);
+    });
+
+    it('comes after the world pack history', async () => {
+      await fs.writeFile(namesFile(), names('From the file'));
+      await addWorld('needy', needy);
+
+      expect(await missing()).toEqual([[{ name: 'Robot Pals', ids: [ROBOTS, ROBOTS_LOOK] }]]);
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['absent', async () => undefined],
+      ['not JSON', () => fs.writeFile(namesFile(), '{ packs')],
+      ['JSON of another shape', () => fs.writeFile(namesFile(), 'null')],
+      ['over 256 KB', () => fs.writeFile(namesFile(), `${names('Robot Pals')}${' '.repeat(256 * 1024)}`)],
+      ['a folder', () => fs.ensureDir(namesFile())],
+      ['a pipe', async () => execFileSync('mkfifo', [namesFile()])],
+      [
+        'a link',
+        async () => {
+          await fs.writeFile(path.join(root, 'elsewhere.json'), names('Robot Pals'));
+          await fs.symlink(path.join(root, 'elsewhere.json'), namesFile());
+        },
+      ],
+    ])('names nothing, without an error, when it is %s', async (_case, make) => {
+      await make();
+      await addWorld('needy', unnamed);
+
+      expect(await missing()).toEqual([byId]);
+    });
+
+    it('is read once for a whole list, and not at all when no pack is missing', async () => {
+      await fs.writeFile(namesFile(), names('Robot Pals'));
+      const read = jest.spyOn(fsExtra, 'readFile');
+      const reads = () => read.mock.calls.filter(([file]) => file === namesFile()).length;
+      await put(mcData(), { 'behavior_packs/boats/manifest.json': manifest(BOATS) });
+      await addWorld('plain', {});
+      await addWorld('served', { 'world_behavior_packs.json': refs(BOATS) });
+
+      await service.list('kid');
+      expect(reads()).toBe(0);
+
+      for (const name of ['one', 'two', 'three']) await addWorld(name, unnamed);
+      await service.list('kid');
+      expect(reads()).toBe(1);
+      read.mockRestore();
+    });
   });
 });

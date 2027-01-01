@@ -4,8 +4,7 @@ import * as path from 'node:path';
 import { assertContained } from 'src/common/fs/contained-path';
 import { PackKind, versionOf, WorldPackEntry, WorldPackLists } from './world-pack-lists';
 
-// Everything under mc-data is the game container's to write, so this is the one way its JSON is read:
-// contained, nothing followed, only small files. Bedrock accepts a byte order mark and comments.
+// mc-data is the game container's to write: read contained, unfollowed and small. Bedrock's JSON may carry a byte order mark and comments.
 const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_PROPERTIES_BYTES = 64 * 1024;
 const MAX_PACK_FOLDERS = 512;
@@ -33,8 +32,8 @@ async function readGameFile(root: string, file: string, maxBytes: number): Promi
 }
 
 /** undefined when there is no file; throws when there is one that cannot be trusted or understood. */
-export async function readGameJson(root: string, file: string): Promise<unknown> {
-  const text = await readGameFile(root, file, MAX_JSON_BYTES);
+export async function readGameJson(root: string, file: string, maxBytes = MAX_JSON_BYTES): Promise<unknown> {
+  const text = await readGameFile(root, file, maxBytes);
   if (text === undefined) return undefined;
   return JSON.parse(text.replace(/^\uFEFF/, '').replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_match, string) => string ?? ''));
 }
@@ -43,8 +42,16 @@ export async function readGameJson(root: string, file: string): Promise<unknown>
 export async function readPackName(root: string, folder: string, name: string): Promise<string> {
   if (!/^\w+(\.\w+)+$/.test(name)) return name;
   const text = await readGameFile(root, path.join(folder, 'texts', 'en_US.lang'), MAX_JSON_BYTES).catch(() => undefined);
-  const line = text?.replace(/^\uFEFF/, '').split(/\r?\n/).find((entry) => entry.startsWith(`${name}=`));
-  return line?.slice(name.length + 1).replace(/\t+#.*$/, '').trim() || name;
+  const line = text
+    ?.replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .find((entry) => entry.startsWith(`${name}=`));
+  return (
+    line
+      ?.slice(name.length + 1)
+      .replace(/\t+#.*$/, '')
+      .trim() || name
+  );
 }
 
 /** `level-name` in server.properties, unless that file is missing or not a small regular file. */
@@ -146,7 +153,12 @@ export async function addPackFolder(mcData: string, stagingParent: string, kind:
 
   let folder: string | undefined;
   for (const name of names) {
-    if (!(await fs.lstat(path.join(directory, name)).then(() => true, () => false))) {
+    if (
+      !(await fs.lstat(path.join(directory, name)).then(
+        () => true,
+        () => false,
+      ))
+    ) {
       folder = name;
       break;
     }

@@ -6,7 +6,7 @@ import { SaveModeControl } from "../molecules/SaveModeControl";
 import { Settings, Server, Cpu, Package, Terminal, ScrollText, Code, Layers, FolderOpen, Smartphone, Activity, Clock, Gamepad2, Shield, Network, Power, Archive, Globe, Eye, Users, History } from "lucide-react";
 import { useLanguage } from "@/lib/hooks/useLanguage";
 import { type ServerPaletteItem } from "./CommandPalette";
-import { useServerNavStore, type ServerNavItem } from "@/lib/store/server-nav-store";
+import { useServerNavStore, type ServerNavAvailability, type ServerNavItem } from "@/lib/store/server-nav-store";
 import { useBackupRestore } from "@/lib/hooks/useBackupRestore";
 import { useCanViewFiles } from "@/lib/hooks/useCanViewFiles";
 import { useConfigMode } from "@/lib/hooks/useConfigMode";
@@ -94,6 +94,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
 
   const isServerRunning = serverStatus === "running" || serverStatus === "starting";
 
+  const offWhen = (off: boolean, reason: string): ServerNavAvailability => (off ? { disabled: true, disabledReason: reason } : { disabled: false });
+
   // Single source of truth for the tab list. Drives the side nav, the hash
   // validation and the command-palette index, so there is no duplicated list.
   // `advanced` tabs are the ones a server can run its whole life without. Simple
@@ -103,17 +105,17 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
     { value: "game", label: t("game"), icon: Gamepad2, group: "config", show: true, disabled: false },
     { value: "worlds", label: t("worlds"), icon: Globe, group: "config", show: true, disabled: false },
     { value: "access", label: t("access"), icon: Shield, group: "config", show: true, disabled: false },
-    { value: "network", label: t("network"), icon: Network, group: "config", show: true, disabled: isServerRunning, advanced: true },
+    { value: "network", label: t("network"), icon: Network, group: "config", show: true, ...offWhen(isServerRunning, t("stopToChangeNetwork")), advanced: true },
     { value: "resources", label: t("resources"), icon: Cpu, group: "config", show: showResourcesTab, disabled: false },
     { value: "lifecycle", label: t("lifecycle"), icon: Power, group: "config", show: true, disabled: false, advanced: true },
-    { value: "addons", label: t("addons"), icon: Package, group: "config", show: isBedrock, disabled: isServerRunning, keywords: "addons behavior resource packs paquetes mcpack mcaddon" },
+    { value: "addons", label: t("addons"), icon: Package, group: "config", show: isBedrock, ...offWhen(isServerRunning, t("stopToChangeAddons")), keywords: "addons behavior resource packs paquetes mcpack mcaddon" },
     { value: "mods", label: t("mods"), icon: Package, group: "config", show: showModsTab, disabled: false, keywords: "mods modpack curseforge modrinth ftb gtnh forge fabric neoforge api key" },
     { value: "modwatch", label: t("modWatch"), icon: Eye, group: "monitoring", show: showModsTab, disabled: false, keywords: "mod watch actualizaciones updates changelog versiones versions notas notes" },
     { value: "plugins", label: t("plugins"), icon: Layers, group: "config", show: showPluginsTab, disabled: false, keywords: "plugins spiget modrinth paper purpur spigot bukkit folia" },
     { value: "backups", label: t("backups"), icon: Archive, group: "config", show: showBackupsTab, disabled: false },
     { value: "advanced", label: t("advanced"), icon: Code, group: "config", show: true, disabled: false, advanced: true },
     { value: "logs", label: t("logs"), icon: ScrollText, group: "operation", show: true, disabled: false, keywords: "logs registros consola console errores errors crash" },
-    { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, disabled: !isServerRunning, keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
+    { value: "commands", label: t("commands"), icon: Terminal, group: "operation", show: showCommandsTab, ...offWhen(!isServerRunning, t("startToSendCommands")), keywords: "comandos commands consola console rcon terminal tiempo time clima weather" },
     { value: "players", label: t("players"), icon: Users, group: "operation", show: true, disabled: false, keywords: "jugadores players stats estadisticas inventario inventory logros advancements sesiones sessions online kick ban" },
     { value: "files", label: t("files"), icon: FolderOpen, group: "operation", show: showFilesTab, disabled: false, keywords: "archivos files carpetas folders editar edit subir upload descargar download properties" },
     { value: "metrics", label: t("metrics"), icon: Activity, group: "monitoring", show: true, disabled: false, keywords: "metricas metrics tps mspt cpu ram memoria memory spark rendimiento performance lag" },
@@ -129,7 +131,7 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   );
   const hiddenTabCount = applicableTabs.length - visibleTabs.length;
 
-  const navItems: ServerNavItem[] = visibleTabs.map((tab) => ({ value: tab.value, label: tab.label, icon: tab.icon, group: tab.group, disabled: tab.disabled }));
+  const navItems: ServerNavItem[] = visibleTabs.map(({ show, advanced, keywords, ...item }) => item);
   const navSignature = navItems.map((item) => `${item.value}:${item.disabled ? 1 : 0}:${item.label}`).join(",");
   // Built from every applicable tab, not just the visible ones: a tab simple mode
   // is hiding must still be reachable by name, and jumping to it reveals it.
@@ -214,8 +216,8 @@ export const ServerConfigTabs: FC<ServerConfigTabsProps> = ({ serverId, config, 
   ];
 
   // A setting is as reachable as the tab it lives in.
-  const tabDisabled = new Map(tabsMeta.map((tab) => [tab.value, tab.disabled]));
-  const paletteItems: ServerPaletteItem[] = [...tabItems, ...settingItems].map((item) => ({ ...item, disabled: tabDisabled.get(item.target) }));
+  const offReasons = new Map(tabsMeta.map((tab) => [tab.value, tab.disabledReason]));
+  const paletteItems: ServerPaletteItem[] = [...tabItems, ...settingItems].map((item) => ({ ...item, disabledReason: offReasons.get(item.target) }));
 
   // The tab from the URL hash is applied after mount, not during render: the
   // server always renders "type", so reading window here would hydrate a

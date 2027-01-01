@@ -263,8 +263,11 @@ Bedrock servers (a world is a folder of `mc-data/worlds` holding a `level.dat`):
 - `GET /servers/:id/worlds` — `[{ name, levelName, displayName?, selected, missingPacks? }]`.
   `name` and `levelName` are the folder name, `displayName` comes from `levelname.txt`, `selected`
   marks the live world. `missingPacks` lists the packs the world's pack lists name that are neither
-  inside the world nor in the server's `behavior_packs`/`resource_packs`: the name from the world's
-  pack history, else the pack id. The import answer carries it too.
+  inside the world nor in the server's `behavior_packs`/`resource_packs`, as `[{ name?, ids }]`:
+  packs with one title are one entry, a pack with no known title is `{ ids: [id] }`. A title comes
+  from the world's pack history, else `pack-names.json` in the panel's data folder (see
+  [Bedrock worlds](/worlds#bedrock-worlds)), else the list's `pack_name`. The import answer carries it
+  too.
 - `PUT /servers/:id/worlds/select` — body `{ worldSource: "", worldLevelName, restartIfRunning? }`.
   `worldLevelName` must be a listed `name` (`400` otherwise). A running server restarts unless
   `restartIfRunning` is `false`. Game mode, difficulty and cheats are set to what the world's

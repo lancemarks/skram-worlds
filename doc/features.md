@@ -11,7 +11,7 @@ head:
 
 ![Minepanel home: server counts, system health and quick actions](/img/minepanel.webp)
 
-Every server has one page, with its tabs grouped the same way as the sidebar:
+Every server has one page, with its tabs grouped the same way as the sidebar. A tab that is off (Add-ons and Network while the server runs, Commands while it is stopped) says why on hover, focus or tap, and in the search:
 
 | Group | Tabs |
 | --- | --- |

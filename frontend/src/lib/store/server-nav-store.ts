@@ -4,13 +4,15 @@ import type { ServerPaletteItem } from "@/components/organisms/CommandPalette";
 
 export type ServerNavGroup = "config" | "operation" | "monitoring";
 
-export interface ServerNavItem {
+// An entry cannot be off without saying why.
+export type ServerNavAvailability = { disabled: false; disabledReason?: never } | { disabled: true; disabledReason: string };
+
+export type ServerNavItem = {
   value: string;
   label: string;
   icon: LucideIcon;
   group: ServerNavGroup;
-  disabled: boolean;
-}
+} & ServerNavAvailability;
 
 interface ServerNavState {
   serverId: string | null;

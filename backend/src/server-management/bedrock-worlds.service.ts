@@ -12,14 +12,15 @@ import { DockerComposeService } from 'src/docker-compose/docker-compose.service'
 import { WORLD_IMPORTS_DIR } from 'src/files/files.service';
 import { MAX_WORLD_ENTRY_COUNT, MAX_WORLD_ENTRY_SIZE, MAX_WORLD_NAME_BYTES, MAX_WORLD_UNPACKED_SIZE } from './bedrock-worlds.limits';
 import { ServerConfig } from './dto/server-config.model';
-import { missingPacksOf, packKeysIn } from './world-packs.files';
+import type { MissingPack } from './world-packs';
+import { missingPacksOf, packKeysIn, readPackNames } from './world-packs.files';
 
 export interface BedrockWorld {
   name: string;
   levelName: string;
   displayName?: string;
   selected: boolean;
-  missingPacks?: string[];
+  missingPacks?: MissingPack[];
 }
 
 const SERVER_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
@@ -52,18 +53,19 @@ export function sanitizeWorldName(input: string): string {
 export class BedrockWorldsService {
   private readonly logger = new Logger(BedrockWorldsService.name);
   private readonly serversDir: string;
+  private readonly dataDir: string;
 
   constructor(
     configService: ConfigService,
     private readonly dockerComposeService: DockerComposeService,
   ) {
     this.serversDir = configService.get('serversDir');
+    this.dataDir = configService.get('dataDir');
     // No import survives a restart, so anything staged is what a crash left behind.
     fs.removeSync(path.join(this.serversDir, WORLD_IMPORTS_DIR));
   }
 
-  // Read-only on purpose: on Bedrock mc-data/worlds is where the live world is.
-  // `withPacks` false: no world's pack lists are read, and none is marked as missing any.
+  // Read-only: mc-data/worlds holds the live world. `withPacks` false reads no pack list, so no world is marked as missing any.
   async list(serverId: string, withPacks = true): Promise<BedrockWorld[]> {
     const config = await this.getConfig(serverId);
     const mcData = this.mcDataPath(serverId);
@@ -74,6 +76,7 @@ export class BedrockWorldsService {
     const entries = await fs.readdir(worldsDir, { withFileTypes: true }).catch(() => []);
     const worlds: BedrockWorld[] = [];
     const serverPacks = this.serverPacks(mcData);
+    const packNames = this.packNames();
 
     for (const entry of entries) {
       // A name with control characters would break out of its line in server.properties.
@@ -84,7 +87,7 @@ export class BedrockWorldsService {
       const levelDat = await fs.lstat(levelDatPath).catch(() => null);
       if (!levelDat?.isFile()) continue;
 
-      const missing = withPacks ? await missingPacksOf(mcData, directory, serverPacks) : [];
+      const missing = withPacks ? await missingPacksOf(mcData, directory, serverPacks, packNames) : [];
       worlds.push(this.describe(entry.name, await this.readDisplayName(mcData, directory), entry.name === live, missing));
     }
 
@@ -136,7 +139,7 @@ export class BedrockWorldsService {
         const name = await this.moveIntoPlace(serverId, config, staging, sanitizeWorldName(displayName ?? fileName.replace(/\.(mcworld|zip)$/i, '')));
         this.logger.log(`Imported world "${name}" for server ${serverId}`);
         const mcData = this.mcDataPath(serverId);
-        const missing = await missingPacksOf(mcData, path.join(mcData, 'worlds', name), this.serverPacks(mcData));
+        const missing = await missingPacksOf(mcData, path.join(mcData, 'worlds', name), this.serverPacks(mcData), this.packNames());
         return this.describe(name, displayName, false, missing);
       } finally {
         await fs.remove(staging);
@@ -144,7 +147,7 @@ export class BedrockWorldsService {
     });
   }
 
-  private describe(name: string, displayName: string | undefined, selected: boolean, missingPacks: string[]): BedrockWorld {
+  private describe(name: string, displayName: string | undefined, selected: boolean, missingPacks: MissingPack[]): BedrockWorld {
     return { name, levelName: name, ...(displayName && { displayName }), selected, ...(missingPacks.length > 0 && { missingPacks }) };
   }
 
@@ -152,6 +155,11 @@ export class BedrockWorldsService {
   private serverPacks(mcData: string): () => Promise<Set<string>> {
     let ids: Promise<Set<string>> | undefined;
     return () => (ids ??= packKeysIn(mcData, mcData));
+  }
+
+  private packNames(): () => Promise<unknown> {
+    let names: Promise<unknown> | undefined;
+    return () => (names ??= readPackNames(this.dataDir));
   }
 
   private async getConfig(serverId: string): Promise<ServerConfig> {

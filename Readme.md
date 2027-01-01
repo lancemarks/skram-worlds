@@ -20,10 +20,12 @@ Modified since December 2026.
 - The version label shows only in a build given `APP_VERSION`, and links to that release. The steps below give none. The panel shows no update notice and no one-click update.
 - Three themes, Overworld (light, the default), Nether and The End, replace light and dark.
 - Line icons replace the bundled pictures, with a new CC0 set for block-game ideas.
-- Bedrock servers have a Worlds tab: add a `.mcworld` or `.zip`, and switch the world being played. A switch brings the game mode, difficulty and cheats saved with that world, and applies the server's add-ons to it.
+- Bedrock servers have a Worlds tab: add a `.mcworld` or `.zip`, and switch the world being played. Download gives a world back as a `.mcworld`, with the add-ons it uses inside. A switch brings the game mode, difficulty and cheats saved with that world. A world that uses packs the server does not have is marked, and names them by title and id. A `pack-names.json` in the data folder gives titles the world itself does not carry.
+- A Bedrock server's add-ons are on or off for each world. Turning one on or off changes that world alone, and switching worlds changes none. An add-on is listed under the name Minecraft shows.
 - Only administrators can change an existing server's edition, server type, port or restart policy (retries included), turn its backups or Auto-Stop on and off, or change its backup method and restic repository and password.
 - The Files tab and two home page buttons (create server, files) are hidden from users who lack the right to use them.
 - The server list and the server page header show a server's name instead of its ID.
+- A server menu entry that is off says why, on hover, keyboard focus and tap, and in search.
 - An API token can call `GET /auth/me` to read its own role and access.
 
 Some text in the panel still says Minepanel.

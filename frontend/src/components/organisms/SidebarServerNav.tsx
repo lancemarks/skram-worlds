@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useLanguage } from '@/lib/hooks/useLanguage';
 import { useServerNavStore, type ServerNavGroup, type ServerNavItem } from '@/lib/store/server-nav-store';
 import { PaletteButton } from './CommandPalette';
+import { DisabledReason } from '../molecules/DisabledReason';
 import type { TranslationKey } from '@/lib/translations';
 
 const groupOrder: ServerNavGroup[] = ['config', 'operation', 'monitoring'];
@@ -31,13 +32,14 @@ export const SidebarServerNav: FC<SidebarServerNavProps> = ({ collapsed }) => {
   const renderButton = (item: ServerNavItem) => {
     const Icon = item.icon;
     const isActive = active === item.value;
-    return (
+    const button = (
       <button
         key={item.value}
         type="button"
-        disabled={item.disabled}
-        onClick={() => goToTab(item.value)}
-        title={collapsed ? item.label : undefined}
+        aria-disabled={item.disabled || undefined}
+        aria-label={collapsed && item.disabled ? item.label : undefined}
+        onClick={item.disabled ? undefined : () => goToTab(item.value)}
+        title={collapsed && !item.disabled ? item.label : undefined}
         className={cn(
           'relative flex h-10 w-full items-center gap-3 px-3 text-left transition-colors',
           isActive
@@ -51,6 +53,12 @@ export const SidebarServerNav: FC<SidebarServerNavProps> = ({ collapsed }) => {
         <Icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-[var(--mc-emerald)]' : 'text-gray-500')} />
         {!collapsed && <span className="font-minecraft font-medium text-sm whitespace-nowrap">{item.label}</span>}
       </button>
+    );
+    if (!item.disabled) return button;
+    return (
+      <DisabledReason key={item.value} reason={item.disabledReason} heading={collapsed ? item.label : undefined}>
+        {button}
+      </DisabledReason>
     );
   };
 

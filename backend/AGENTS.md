@@ -410,6 +410,10 @@ Files module behavior:
   `STAGING_DIRS`, emptied at boot). The live world is packed only with the server stopped and nobody
   on (`bedrock-players.ts`), and started again whatever happens. A file that import would refuse,
   or a world with an unreadable list, fails.
+- Missing-pack titles (`world-packs.ts`) come from the world's pack history, else
+  `pack-names.json` in the panel's data folder, else the list entry's `pack_name`. Whoever runs
+  the panel writes that file; the panel only reads it (`world-packs.files.ts`), with
+  `readGameJson` rooted at the data folder, so that reader serves it as well as `mc-data`.
 - Chunked uploads (`upload-sessions.service.ts`): creates are queued, capped per user
   (`MAX_SESSIONS_PER_USER`; a session idle for at least 15 minutes is replaced, and only when no
   chunk is in flight) and checked against the free space minus what
